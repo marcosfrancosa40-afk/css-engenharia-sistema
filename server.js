@@ -11,13 +11,19 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// --- CONFIGURAÇÃO DE SESSÃO PARA FUNCIONAR NO CELULAR (HTTPS) ---
+app.set('trust proxy', 1); 
+
 app.use(session({
   secret: 'css_engenharia_segredo_super_seguro',
   resave: false,
   saveUninitialized: false,
+  proxy: true,
   cookie: { 
     secure: true, 
-    sameSite: 'none'
+    sameSite: 'none',
+    httpOnly: false,
+    maxAge: 1000 * 60 * 60 * 24 // 24 horas
   }
 }));
 
@@ -27,13 +33,12 @@ app.use(express.static('public'));
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: {
-    rejectUnauthorized: false // Necessário para Neon na nuvem
+    rejectUnauthorized: false 
   }
 });
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) { 
-      // Cria a pasta se não existir (útil no Render)
       const dir = './public/uploads';
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       cb(null, dir); 
