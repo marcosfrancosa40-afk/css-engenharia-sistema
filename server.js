@@ -15,7 +15,10 @@ app.use(session({
   secret: 'css_engenharia_segredo_super_seguro',
   resave: false,
   saveUninitialized: false,
-  cookie: { secure: false }
+  cookie: { 
+    secure: true, 
+    sameSite: 'none'
+  }
 }));
 
 app.use(express.static('public')); 
