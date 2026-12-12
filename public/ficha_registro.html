@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Ficha de Registro - CSS Engenharia</title>
+    <style>
+        @page { size: A4; margin: 8mm; }
+        body { font-family: Arial, sans-serif; font-size: 9px; color: #000; margin: 0; padding: 0; background: #f0f0f0;}
+        
+        .page { background: white; width: 210mm; min-height: 297mm; margin: 10px auto; padding: 8mm; box-sizing: border-box; box-shadow: 0 0 10px rgba(0,0,0,0.2);}
+        
+        table { width: 100%; border-collapse: collapse; margin-bottom: -1px; }
+        th, td { border: 1px solid #000; padding: 3px; text-align: left; vertical-align: top;}
+        
+        .header-table td { border: none; padding: 5px; }
+        .header-logo { width: 20%; text-align: left; font-weight: bold; color: #1a2b4c;}
+        .header-title { width: 50%; text-align: center; font-weight: bold; font-size: 12px; }
+        .header-rev { width: 30%; text-align: right; font-size: 8px;}
+
+        .section-title { background-color: #e6e6e6; text-align: center; font-weight: bold; font-size: 10px; padding: 3px; }
+        
+        .foto-box { border: 1px solid #000; width: 100px; height: 130px; text-align: center; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #666; margin-top: 5px;}
+        
+        .campo { font-weight: bold; }
+        .linha-assinatura { border-top: 1px solid #000; width: 80%; margin: 0 auto; text-align: center; margin-top: 30px; padding-top: 5px; }
+
+        .footer { margin-top: 20px; font-size: 8px; color: #333; display: flex; justify-content: space-between; line-height: 1.3;}
+        .linha-azul { border-top: 2px solid #1a73e8; margin-bottom: 5px; }
+
+        /* Formulário de Edição (Fica oculto na impressão) */
+        #editForm { background: #fff; padding: 20px; margin: 10px auto; width: 210mm; box-sizing: border-box; border-bottom: 2px solid #333; }
+        #editForm .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px;}
+        #editForm label { font-weight: bold; display: block; margin-bottom: 2px; font-size: 11px;}
+        #editForm input, #editForm textarea { width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 3px; font-size: 11px; box-sizing: border-box;}
+        #editForm button { padding: 10px 20px; background: #1a2b4c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px;}
+
+        @media print {
+            body { background: white; }
+            /* Ajustes para caber em 1 página A4 */
+            .page { 
+                margin: 0; 
+                box-shadow: none; 
+                width: 100%; 
+                height: auto; 
+                padding: 0; 
+                font-size: 8.5px; /* Fonte um pouco menor só na impressão */
+            }
+            .no-print { display: none !important; }
+            table { margin-bottom: 0; }
+            td { padding: 2px; } /* Reduz o espaçamento interno das células */
+            .linha-assinatura { margin-top: 15px; } /* Sobe um pouco as linhas de assinatura */
+            .footer { margin-top: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAINEL DE EDIÇÃO (Só aparece na tela) -->
+    <div id="editForm" class="no-print">
+        <h2>Preencha os dados manuais da Ficha:</h2>
+        <div class="form-grid">
+            <div><label>Data de Admissão:</label><input type="date" id="edit_data_admissao"></div>
+            <div><label>Salário (R$):</label><input type="text" id="edit_salario" placeholder="0,00"></div>
+            <div><label>Horário Trabalho:</label><input type="text" id="edit_horario" value="07:30 às 17:30"></div>
+            <div><label>Local da Obra (Automático):</label><input type="text" id="edit_local_obra" readonly style="background: #eee;"></div>
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label style="font-size: 11px;">Observações (Reclassificação de Nível ou Função):</label>
+            <textarea id="edit_observacoes" rows="2"></textarea>
+        </div>
+        <button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+    </div>
+
+    <div class="page">
+        <div id="loading" style="text-align: center; padding: 50px; font-size: 16px; font-weight: bold; color: #1a2b4c;">Carregando dados...</div>
+
+        <div id="conteudoFicha" style="display: none;">
+            <!-- Cabeçalho -->
+            <table class="header-table">
+                <tr>
+                                        <td class="header-logo">
+<img src="logo.png.png" alt="Logo CSS Engenharia" style="max-width: 350px; max-height: 150px;">
+                                        </td>
+                    <td class="header-title">
+                        CARACTERÍSTICAS FÍSICAS<br><br>
+                        VISTO DA FISCALIZAÇÃO
+                    </td>
+                    <td class="header-rev">
+                        Rua Nova Betel, 13 - Quadra 122 - Jardim São Cristóvão. São Luís/MA<br>
+                        CEP: 65.055-370<br>
+                        CNPJ: 14.046.062/0001-49<br>
+                        www.cssengenharia.com.br / contato@cssengenharia.com.br
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Foto e Características Físicas -->
+            <table style="margin-top: 10px;">
+                <tr>
+                    <td rowspan="6" style="width: 120px; text-align: center; vertical-align: top; padding: 5px;">
+                        <div class="foto-box" id="fotoColaborador">FOTO 3x4</div>
+                    </td>
+                    <td style="width: 12%;"><span class="campo">Cor</span></td><td style="width: 20%;" id="f_cor"></td>
+                    <td style="width: 12%;"><span class="campo">Cabelo</span></td><td style="width: 20%;" id="f_cabelo"></td>
+                </tr>
+                <tr><td><span class="campo">Olhos</span></td><td id="f_olhos"></td><td><span class="campo">Altura</span></td><td id="f_altura"></td></tr>
+                <tr><td><span class="campo">Peso</span></td><td id="f_peso"></td><td><span class="campo">Sinais</span></td><td id="f_sinais"></td></tr>
+                <tr><td colspan="4"></td></tr>
+                <tr><td colspan="4"></td></tr>
+                <tr><td colspan="4"></td></tr>
+            </table>
+
+            <!-- Nome e Documentos Principais -->
+            <table>
+                <tr>
+                    <td colspan="3"><span class="campo">Nome:</span> <span id="f_nome" style="text-transform: uppercase; font-weight: bold;"></span></td>
+                    <td colspan="3"><span class="campo">portador da C.T.P.S.</span></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">n°:</span> <span id="f_matricula"></span></td>
+                    <td><span class="campo">Série:</span> <span id="f_ctps_serie"></span></td>
+                    <td><span class="campo">UF:</span> <span id="f_ctps_uf"></span></td>
+                    <td><span class="campo">C.P.F./CIC n°:</span> <span id="f_cpf"></span></td>
+                    <td colspan="2"><span class="campo">Título de Eleitor n°:</span> <span id="f_titulo"></span></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">Seção:</span> <span id="f_titulo_secao"></span></td>
+                    <td><span class="campo">Zona:</span> <span id="f_titulo_zona"></span></td>
+                    <td colspan="2"><span class="campo">R.G. n°:</span> <span id="f_rg"></span></td>
+                    <td colspan="2"><span class="campo">Data Expedição:</span> <span id="f_rg_data"></span></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">admitido em:</span> <span id="f_admissao"></span></td>
+                    <td colspan="2"><span class="campo">para exercer a função:</span> <span id="f_funcao"></span></td>
+                    <td colspan="3"><span class="campo">Salário:</span> R$ <span id="f_salario"></span></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><span class="campo">Horário:</span> <span id="f_horario"></span></td>
+                    <td colspan="4"><span class="campo">Local da obra:</span> <span id="f_local_obra"></span></td>
+                </tr>
+            </table>
+
+            <!-- FGTS -->
+            <table>
+                <tr><td class="section-title" colspan="4">SITUAÇÃO PERANTE O FUNDO DE GARANTIA DO TEMPO DE SERVIÇO</td></tr>
+                <tr>
+                    <td colspan="2"><span class="campo">É optante?</span> ( ) Sim ( ) Não</td>
+                    <td><span class="campo">Data da opção:</span> ___/___/_____</td>
+                    <td><span class="campo">Data da retração:</span> ___/___/_____</td>
+                </tr>
+            </table>
+
+            <!-- Nacionalidade e Família -->
+            <table>
+                <tr>
+                    <td style="width: 15%;"><span class="campo">Nacionalidade:</span></td>
+                    <td style="width: 35%;" id="f_naturalidade"></td>
+                    <td style="width: 15%;"><span class="campo">Estado Civil:</span></td>
+                    <td style="width: 35%;" id="f_estado_civil"></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">Nome do Pai:</span></td>
+                    <td id="f_nome_pai"></td>
+                    <td><span class="campo">Nome da Mãe:</span></td>
+                    <td id="f_nome_mae"></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">Nome do Cônjuge:</span></td>
+                    <td colspan="3" id="f_nome_conjuge"></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">Nascido em:</span></td>
+                    <td id="f_nascimento"></td>
+                    <td><span class="campo">Grau de Instrução:</span></td>
+                    <td id="f_escolaridade"></td>
+                </tr>
+                <tr>
+                    <td><span class="campo">Tem filhos brasileiros?</span></td>
+                    <td id="f_filhos_brasileiros"></td>
+                    <td><span class="campo">Quantos?:</span></td>
+                    <td id="f_quantidade_filhos"></td>
+                </tr>
+            </table>
+
+            <!-- Endereço e Outros Documentos -->
+            <table>
+                <tr><td class="section-title" colspan="4">ENDEREÇO E DOCUMENTOS COMPLEMENTARES</td></tr>
+                <tr><td colspan="4"><span class="campo">Endereço:</span> <span id="f_endereco"></span> - <span class="campo">Telefone:</span> <span id="f_telefone"></span></td></tr>
+                <tr>
+                    <td><span class="campo">PIS:</span> <span id="f_pis"></span></td>
+                    <td><span class="campo">CNH:</span> <span id="f_cnh"></span></td>
+                    <td><span class="campo">CTPS:</span> <span id="f_ctps"></span></td>
+                    <td><span class="campo">Cert. Militar:</span> <span id="f_cert_militar"></span></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><span class="campo">Banco Depositário:</span> <span id="f_banco"></span></td>
+                    <td colspan="2"><span class="campo">Agência:</span> <span id="f_agencia"></span></td>
+                </tr>
+            </table>
+
+            <!-- Observações -->
+            <table style="margin-top: 10px;">
+                <tr>
+                    <td colspan="4" style="height: 40px; vertical-align: top;">
+                        <span class="campo">OBSERVAÇÕES:</span> <span id="f_observacoes"></span>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Assinaturas e Rodapé -->
+            <div style="margin-top: 40px; display: flex; justify-content: space-between; align-items: flex-end;">
+                <div style="text-align: center; width: 40%;">
+                    <div class="linha-assinatura">Assinatura do empregado</div>
+                </div>
+                <div style="text-align: center; width: 40%;">
+                    <div class="linha-assinatura" style="margin-top: 60px;">(Polegar direito)</div>
+                </div>
+            </div>
+
+            <div class="footer" style="margin-top: 40px;">
+                <div>
+                    <div class="linha-azul"></div>
+                    São Luís - MA, ____ de ______________ de 2026.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function carregarDados() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const colaboradorId = urlParams.get('id');
+
+            if (!colaboradorId) {
+                document.getElementById('loading').innerHTML = "Erro: Selecione um colaborador na tela anterior.";
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/colaboradores');
+                const colabs = await res.json();
+                const colab = colabs.find(c => c.id == colaboradorId);
+
+                if (!colab) {
+                    document.getElementById('loading').innerHTML = "Colaborador não encontrado.";
+                    return;
+                }
+
+                const preencher = (id, valor) => { document.getElementById(id).innerText = valor || '-'; };
+                
+                preencher('f_nome', colab.nome_completo);
+                preencher('f_matricula', colab.matricula);
+                preencher('f_cpf', colab.cpf);
+                preencher('f_rg', colab.rg);
+                preencher('f_ctps', colab.ctps);
+                preencher('f_ctps_serie', colab.ctps_serie);
+                preencher('f_ctps_uf', colab.ctps_uf);
+                preencher('f_titulo', colab.titulo_eleitor);
+                preencher('f_titulo_secao', colab.titulo_secao);
+                preencher('f_titulo_zona', colab.titulo_zona);
+                preencher('f_funcao', colab.funcao);
+                preencher('f_naturalidade', colab.naturalidade);
+                preencher('f_estado_civil', colab.estado_civil);
+                preencher('f_nome_pai', colab.nome_pai);
+                preencher('f_nome_mae', colab.nome_mae);
+                preencher('f_nome_conjuge', colab.nome_conjuge);
+                preencher('f_escolaridade', colab.escolaridade);
+                preencher('f_filhos_brasileiros', colab.filhos_brasileiros);
+                preencher('f_quantidade_filhos', colab.quantidade_filhos);
+                preencher('f_endereco', colab.endereco);
+                preencher('f_telefone', colab.telefone);
+                preencher('f_pis', colab.pis);
+                preencher('f_cnh', colab.cnh);
+                preencher('f_cert_militar', colab.cert_militar_serie);
+                preencher('f_banco', colab.banco_depositario);
+                preencher('f_agencia', colab.agencia_banco);
+                
+                // Características Físicas
+                preencher('f_cor', colab.cor);
+                preencher('f_cabelo', colab.cabelo);
+                preencher('f_olhos', colab.olhos);
+                preencher('f_altura', colab.altura);
+                preencher('f_peso', colab.peso);
+                preencher('f_sinais', colab.sinais);
+
+                // Obra
+                document.getElementById('edit_local_obra').value = colab.nome_obra || 'Não alocado';
+                preencher('f_local_obra', colab.nome_obra || 'Não alocado');
+
+                // Datas
+                const formatarData = (dataStr) => {
+                    if (!dataStr) return '__/__/____';
+                    return dataStr.split('T')[0].split('-').reverse().join('/');
+                };
+                preencher('f_nascimento', formatarData(colab.data_nascimento));
+                preencher('f_rg_data', formatarData(colab.rg_data_expedicao));
+
+                // Lógica para inserir a foto/PDF
+                const divFoto = document.getElementById('fotoColaborador');
+                if (colab.url_foto) {
+                    if (colab.url_foto.toLowerCase().endsWith('.pdf')) {
+                        divFoto.innerHTML = `<a href="/uploads/${colab.url_foto}" target="_blank" style="text-decoration: none; color: #1a2b4c; font-weight: bold; font-size: 10px;">📄<br>Ver PDF</a>`;
+                    } else {
+                        divFoto.innerHTML = `<img src="/uploads/${colab.url_foto}" style="width: 100%; height: 100%; object-fit: cover;">`;
+                        divFoto.style.padding = '0';
+                    }
+                }
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('conteudoFicha').style.display = 'block';
+
+                // Atualiza os campos de edição manual na tela
+                document.getElementById('edit_data_admissao').addEventListener('change', (e) => {
+                    preencher('f_admissao', formatarData(e.target.value));
+                });
+                document.getElementById('edit_salario').addEventListener('input', (e) => {
+                    preencher('f_salario', e.target.value);
+                });
+                document.getElementById('edit_observacoes').addEventListener('input', (e) => {
+                    preencher('f_observacoes', e.target.value);
+                });
+                document.getElementById('edit_horario').addEventListener('input', (e) => {
+                    preencher('f_horario', e.target.value);
+                });
+
+            } catch (err) {
+                document.getElementById('loading').innerHTML = "Erro ao carregar: " + err.message;
+            }
+        }
+
+        carregarDados();
+    </script>
+</body>
+</html>

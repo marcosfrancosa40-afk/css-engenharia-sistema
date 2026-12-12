@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS Engenharia - ASO</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; padding: 20px; margin: 0; }
+        .menu { background: #333; padding: 10px; text-align: center; margin-bottom: 20px; border-radius: 8px;}
+        .menu a { color: white; text-decoration: none; margin: 0 15px; font-size: 16px; font-weight: bold; }
+        .menu a:hover { color: #28a745; }
+        .container { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; }
+        
+        /* Formulário mais compacto */
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px;}
+        input, select, textarea { width: 100%; padding: 8px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+        button { background-color: #17a2b8; color: white; padding: 10px; border: none; width: 100%; cursor: pointer; border-radius: 4px; font-size: 16px; font-weight: bold; margin-top: 10px;}
+        button:hover { background-color: #138496; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px;}
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        
+        /* Cores de Status */
+        .status-vencido { background-color: #f8d7da; color: #721c24; font-weight: bold; text-align: center;}
+        .status-aviso { background-color: #fff3cd; color: #856404; font-weight: bold; text-align: center;}
+        .status-ok { background-color: #d4edda; color: #155724; font-weight: bold; text-align: center;}
+        
+        .btn-historico { background-color: #6c757d; color: white; padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;}
+        .btn-historico:hover { background-color: #5a6268; }
+        
+        /* Caixa de Timeline (Histórico) */
+        #painelHistorico { display: none; background: #e9ecef; padding: 15px; border-radius: 8px; margin-top: 20px; border-left: 5px solid #17a2b8;}
+        .timeline-item { border-left: 2px solid #999; padding-left: 15px; margin-bottom: 15px; position: relative; }
+        .timeline-item::before { content: ''; position: absolute; left: -6px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: #17a2b8; }
+        .timeline-item h4 { margin: 0 0 5px 0; color: #333; }
+        .timeline-item p { margin: 0; font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="menu">
+    <a href="index.html">📊 Dashboard</a>
+    <a href="colaboradores.html">👥 Colaboradores</a>
+    <a href="asos.html">🩺 ASO</a>
+    <a href="epi.html">🦺 EPI</a>
+    <a href="transferencia.html">🔄 Transferência</a>
+</div>
+
+<div class="container">
+    <h1>Controle de ASO</h1>
+    
+    <form id="asoForm">
+        <div class="grid-form">
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Colaborador:</label>
+                <select id="colaborador_id" required>
+                    <option value="">Selecione o colaborador...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tipo de Exame:</label>
+                <select id="tipo_exame" required>
+                    <option value="Admissional">Admissional</option>
+                    <option value="Periódico">Periódico</option>
+                    <option value="Mudança de Risco">Mudança de Risco</option>
+                    <option value="Retorno ao Trabalho">Retorno ao Trabalho</option>
+                    <option value="Demissional">Demissional</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Resultado:</label>
+                <select id="resultado">
+                    <option value="Apto">Apto</option>
+                    <option value="Apto com Restrições">Apto com Restrições</option>
+                    <option value="Inapto">Inapto</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Data de Realização:</label>
+                <input type="date" id="data_realizacao" required>
+            </div>
+            <div class="form-group">
+                <label>Data de Validade (Previsão):</label>
+                <input type="date" id="data_validade">
+            </div>
+            <div class="form-group">
+                <label>Clínica:</label>
+                <input type="text" id="clinica">
+            </div>
+            <div class="form-group">
+                <label>Médico:</label>
+                <input type="text" id="medico">
+            </div>
+            <div class="form-group" style="grid-column: span 2;">
+                <label>Observações:</label>
+                <textarea id="observacoes" rows="2"></textarea>
+            </div>
+        </div>
+        <button type="submit">Registrar Novo ASO</button>
+    </form>
+
+    <!-- PAINEL DE HISTÓRICO (Aparece ao clicar no botão) -->
+    <div id="painelHistorico">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 id="tituloHistorico" style="margin: 0; color: #333;">Histórico de Exames</h3>
+            <button onclick="fecharHistorico()" style="width: auto; padding: 5px 15px; background: #dc3545; margin-top: 0;">Fechar</button>
+        </div>
+        <div id="listaHistorico" style="margin-top: 15px;"></div>
+    </div>
+
+    <h2 style="margin-top: 30px;">Resumo por Colaborador</h2>
+    <table id="tabelaAsos">
+        <thead>
+            <tr>
+                <th>Colaborador</th>
+                <th>Último Exame</th>
+                <th>Data Realização</th>
+                <th>Vencimento</th>
+                <th>Status Atual</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    let todosColabs = [];
+    let todosAsos = [];
+
+    async function carregarColaboradores() {
+        const res = await fetch('/api/colaboradores');
+        todosColabs = await res.json();
+        const select = document.getElementById('colaborador_id');
+        select.innerHTML = '<option value="">Selecione o colaborador...</option>';
+        todosColabs.forEach(c => {
+            select.innerHTML += `<option value="${c.id}">${c.nome_completo} (Mat: ${c.matricula})</option>`;
+        });
+    }
+
+    async function carregarAsos() {
+        const res = await fetch('/api/asos');
+        todosAsos = await res.json();
+        
+        // Agrupar por colaborador para pegar o ASO mais recente
+        const resumoPorColaborador = {};
+        
+        // O backend já traz ordenado por data_validade ASC. Vamos inverter para pegar os mais recentes primeiro
+        const asosOrdenados = [...todosAsos].reverse();
+
+        asosOrdenados.forEach(a => {
+            if (!resumoPorColaborador[a.colaborador_id]) {
+                resumoPorColaborador[a.colaborador_id] = a;
+            }
+        });
+
+        const tbody = document.querySelector('#tabelaAsos tbody');
+        tbody.innerHTML = '';
+        const hoje = new Date().toISOString().split('T')[0];
+
+        // Transformar o objeto em array para renderizar
+        Object.values(resumoPorColaborador).forEach(a => {
+            const dtRealizacao = a.data_realizacao ? a.data_realizacao.split('T')[0].split('-').reverse().join('/') : '-';
+            const dtValidade = a.data_validade ? a.data_validade.split('T')[0].split('-').reverse().join('/') : '-';
+            
+            let statusHtml = '<span class="status-ok">EM DIA</span>';
+            
+            if (a.data_validade) {
+                const validadeDate = new Date(a.data_validade);
+                const hojeDate = new Date();
+                const diasParaVencer = Math.ceil((validadeDate - hojeDate) / (1000 * 60 * 60 * 24));
+
+                if (diasParaVencer < 0) {
+                    statusHtml = '<span class="status-vencido">VENCIDO</span>';
+                } else if (diasParaVencer <= 30) {
+                    statusHtml = '<span class="status-aviso">VENCE EM ' + diasParaVencer + ' DIAS</span>';
+                }
+            }
+
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${a.colaborador_nome}</strong></td>
+                    <td>${a.tipo_exame}</td>
+                    <td>${dtRealizacao}</td>
+                    <td>${dtValidade}</td>
+                    <td>${statusHtml}</td>
+                    <td>
+                        <button class="btn-historico" onclick="verHistorico(${a.colaborador_id}, '${a.colaborador_nome}')">Ver Histórico</button>
+                        <button class="btn-historico" style="background-color: #007bff;" onclick="prepararNovoExame(${a.colaborador_id})">+ Novo Exame</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Preenche o formulário para um novo ASO do mesmo colaborador
+    function prepararNovoExame(colaboradorId) {
+        document.getElementById('colaborador_id').value = colaboradorId;
+        document.getElementById('tipo_exame').value = 'Periódico'; // Já sugere periódico
+        document.getElementById('asoForm').reset();
+        document.getElementById('colaborador_id').value = colaboradorId;
+        document.getElementById('tipo_exame').value = 'Periódico';
+        window.scrollTo(0, 0);
+        document.getElementById('data_realizacao').focus();
+    }
+
+    // Mostrar a Timeline (Linha do Tempo) do Colaborador
+    function verHistorico(colaboradorId, nomeColaborador) {
+        const painel = document.getElementById('painelHistorico');
+        const lista = document.getElementById('listaHistorico');
+        document.getElementById('tituloHistorico').innerText = `Histórico de ASO: ${nomeColaborador}`;
+        
+        // Filtra todos os ASOs desse colaborador
+        const historico = todosAsos.filter(a => a.colaborador_id === colaboradorId);
+        
+        lista.innerHTML = '';
+        
+        if (historico.length === 0) {
+            lista.innerHTML = '<p>Nenhum exame registrado.</p>';
+        } else {
+            // Ordenar do mais recente para o mais antigo
+            historico.sort((a, b) => new Date(b.data_realizacao) - new Date(a.data_realizacao));
+            
+            historico.forEach(a => {
+                const dtRealizacao = a.data_realizacao ? a.data_realizacao.split('T')[0].split('-').reverse().join('/') : '-';
+                const dtValidade = a.data_validade ? a.data_validade.split('T')[0].split('-').reverse().join('/') : '-';
+                
+                lista.innerHTML += `
+                    <div class="timeline-item">
+                        <h4>${a.tipo_exame} - ${a.resultado}</h4>
+                        <p><strong>Realizado em:</strong> ${dtRealizacao} | <strong>Válido até:</strong> ${dtValidade}</p>
+                        <p><small>Clínica: ${a.clinica || '-'} | Médico: ${a.medico || '-'} | Obs: ${a.observacoes || '-'}</small></p>
+                    </div>
+                `;
+            });
+        }
+        
+        painel.style.display = 'block';
+        painel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function fecharHistorico() {
+        document.getElementById('painelHistorico').style.display = 'none';
+    }
+
+    document.getElementById('asoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const novoAso = {
+            colaborador_id: parseInt(document.getElementById('colaborador_id').value),
+            tipo_exame: document.getElementById('tipo_exame').value,
+            data_realizacao: document.getElementById('data_realizacao').value,
+            data_validade: document.getElementById('data_validade').value,
+            clinica: document.getElementById('clinica').value,
+            medico: document.getElementById('medico').value,
+            resultado: document.getElementById('resultado').value,
+            observacoes: document.getElementById('observacoes').value
+        };
+
+        const response = await fetch('/api/asos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(novoAso)
+        });
+
+        if (response.ok) {
+            alert('Novo ASO registrado com sucesso! O histórico foi atualizado.');
+            document.getElementById('asoForm').reset();
+            fecharHistorico();
+            carregarAsos(); // Atualiza a tabela principal
+        } else {
+            const erro = await response.json();
+            alert('Erro: ' + erro.erro);
+        }
+    });
+
+    carregarColaboradores();
+    carregarAsos();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS Engenharia - EPI</title>
+    <style>
+        :root { --azul-escuro: #1a2b4c; --amarelo-css: #f5b041; --cinza-fundo: #f4f6f8; --branco: #ffffff; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--cinza-fundo); display: flex; min-height: 100vh; margin: 0; }
+        .sidebar { width: 250px; background-color: var(--branco); border-right: 1px solid #e0e0e0; padding-top: 20px; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 0 20px 20px 20px; border-bottom: 1px solid #eee; margin-bottom: 15px; }
+        .sidebar-header h2 { color: var(--azul-escuro); font-size: 22px; margin: 0;}
+        .sidebar-header span { color: var(--amarelo-css); font-weight: bold; }
+        .sidebar a { padding: 15px 20px; text-decoration: none; color: #555; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+        .sidebar a:hover, .sidebar a.active { background-color: #eef2f7; color: var(--azul-escuro); border-left: 4px solid var(--azul-escuro); }
+        
+        .main-content { flex: 1; padding: 30px; }
+        h1 { color: var(--azul-escuro); font-size: 28px; margin-bottom: 20px;}
+        
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        .section-box { background: var(--branco); padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px;}
+        .section-title { font-size: 18px; color: var(--azul-escuro); margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; font-weight: 600;}
+        
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; color: #444;}
+        input, select { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+        
+        button { background-color: var(--azul-escuro); color: white; padding: 10px; border: none; width: 100%; cursor: pointer; border-radius: 4px; font-size: 16px; font-weight: bold; }
+        button:hover { background-color: #0f1c33; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border-bottom: 1px solid #eee; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #f9f9f9; color: #555; font-weight: 600;}
+        
+        .btn-ficha { background-color: #28a745; color: white; padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 12px; font-weight: bold;}
+        .btn-excluir { background-color: #dc3545; color: white; padding: 5px 10px; border-radius: 4px; border: none; cursor: pointer; font-size: 12px; font-weight: bold; width: auto; margin: 0;}
+    </style>
+</head>
+<body>
+
+<div class="menu">
+    <a href="index.html">📊 Dashboard</a>
+    <a href="colaboradores.html">👥 Colaboradores</a>
+    <a href="asos.html">🩺 ASO</a>
+    <a href="epi.html">🦺 EPI</a>
+    <a href="transferencia.html">🔄 Transferência</a>
+</div>
+
+<div class="main-content">
+    <h1>Controle de EPI</h1>
+    
+    <div class="grid-2">
+        <!-- Bloco 1: Cadastrar Catálogo -->
+        <div>
+            <div class="section-box">
+                <div class="section-title">1. Cadastrar Novo EPI (Catálogo)</div>
+                <form id="epiForm">
+                    <div class="form-group"><label>Nome do EPI:</label><input type="text" id="nome_epi" placeholder="Ex: Luva de Segurança" required></div>
+                    <div class="form-group"><label>C.A. (Certificado de Aprovação):</label><input type="text" id="ca" required></div>
+                    <div class="form-group"><label>Tamanho/Modelo:</label><input type="text" id="tamanho" placeholder="Ex: 39, M, Único"></div>
+                    <div class="form-group"><label>Estoque Inicial:</label><input type="number" id="estoque_atual" value="0" required></div>
+                    <button type="submit">Cadastrar no Catálogo</button>
+                </form>
+            </div>
+            <div class="section-box">
+                <div class="section-title">EPIs em Estoque</div>
+                <table id="tabelaCatalogo">
+                    <thead><tr><th>Nome</th><th>CA</th><th>Tam.</th><th>Estoque</th><th>Ação</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Bloco 2: Registrar Entrega -->
+        <div>
+            <div class="section-box">
+                <div class="section-title">2. Registrar Entrega para Colaborador</div>
+                <form id="entregaForm">
+                    <div class="form-group">
+                        <label>Colaborador:</label>
+                        <select id="colaborador_id" required><option value="">Selecione...</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label>EPI:</label>
+                        <select id="epi_id" required><option value="">Selecione...</option></select>
+                    </div>
+                    <div class="form-group"><label>Quantidade:</label><input type="number" id="quantidade" value="1" required></div>
+                    <div class="form-group"><label>Data de Entrega:</label><input type="date" id="data_entrega" required></div>
+                    <div class="form-group">
+                        <label>Motivo:</label>
+                        <select id="motivo">
+                            <option value="1ª Aquisição">1ª Aquisição</option>
+                            <option value="Gasto Normal">Gasto Normal</option>
+                            <option value="Danos">Danos</option>
+                            <option value="Extravio">Extravio</option>
+                            <option value="Acidentes">Acidentes</option>
+                        </select>
+                    </div>
+                    <button type="submit" style="background-color: #28a745;">Registrar Entrega</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Histórico de Entregas e Botão de Gerar Ficha -->
+    <div class="section-box" style="margin-top: 20px;">
+        <div class="section-title">Histórico de Entregas</div>
+        <table id="tabelaEntregas">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Colaborador</th>
+                    <th>EPI</th>
+                    <th>Qtd</th>
+                    <th>Motivo</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let todosColabs = [];
+    let todosEpis = [];
+
+    // Carregar Selects e Tabelas
+    async function carregarDados() {
+        // 1. Colaboradores
+        const resColab = await fetch('/api/colaboradores');
+        todosColabs = await resColab.json();
+        const selColab = document.getElementById('colaborador_id');
+        selColab.innerHTML = '<option value="">Selecione...</option>';
+        todosColabs.forEach(c => selColab.innerHTML += `<option value="${c.id}">${c.nome_completo}</option>`);
+
+        // 2. EPIs (Catálogo)
+        const resEpis = await fetch('/api/epis');
+        todosEpis = await resEpis.json();
+        const selEpi = document.getElementById('epi_id');
+        selEpi.innerHTML = '<option value="">Selecione...</option>';
+        
+        const tbodyCat = document.querySelector('#tabelaCatalogo tbody');
+        tbodyCat.innerHTML = '';
+        
+        todosEpis.forEach(e => {
+            selEpi.innerHTML += `<option value="${e.id}">${e.nome_epi} (CA: ${e.ca})</option>`;
+            // Aqui está a correção com o botão de excluir
+            tbodyCat.innerHTML += `
+                <tr>
+                    <td>${e.nome_epi}</td>
+                    <td>${e.ca}</td>
+                    <td>${e.tamanho || '-'}</td>
+                    <td><strong>${e.estoque_atual}</strong></td>
+                    <td><button class="btn-excluir" onclick="excluirEpi(${e.id})">Excluir</button></td>
+                </tr>
+            `;
+        });
+
+        // 3. Histórico de Entregas
+        const resEntregas = await fetch('/api/entregas_epi');
+        const entregas = await resEntregas.json();
+        const tbodyEnt = document.querySelector('#tabelaEntregas tbody');
+        tbodyEnt.innerHTML = '';
+        
+        entregas.forEach(en => {
+            const dt = en.data_entrega ? en.data_entrega.split('T')[0].split('-').reverse().join('/') : '-';
+            tbodyEnt.innerHTML += `
+                <tr>
+                    <td>${dt}</td>
+                    <td>${en.colaborador_nome}</td>
+                    <td>${en.nome_epi} (CA: ${en.ca})</td>
+                    <td>${en.quantidade}</td>
+                    <td>${en.motivo}</td>
+                    <td><a href="#" class="btn-ficha" onclick="gerarFichaPDF(${en.colaborador_id})">Gerar Ficha</a></td>
+                </tr>
+            `;
+        });
+    }
+
+    // Cadastrar EPI
+    document.getElementById('epiForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const novoEpi = {
+            nome_epi: document.getElementById('nome_epi').value,
+            ca: document.getElementById('ca').value,
+            tamanho: document.getElementById('tamanho').value,
+            estoque_atual: document.getElementById('estoque_atual').value
+        };
+        const res = await fetch('/api/epis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(novoEpi) });
+        if (res.ok) { alert('EPI cadastrado!'); document.getElementById('epiForm').reset(); carregarDados(); }
+    });
+
+    // Registrar Entrega
+    document.getElementById('entregaForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const novaEntrega = {
+            colaborador_id: document.getElementById('colaborador_id').value,
+            epi_id: document.getElementById('epi_id').value,
+            quantidade: document.getElementById('quantidade').value,
+            data_entrega: document.getElementById('data_entrega').value,
+            motivo: document.getElementById('motivo').value
+        };
+        const res = await fetch('/api/entregas_epi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(novaEntrega) });
+        if (res.ok) { alert('Entrega registrada!'); document.getElementById('entregaForm').reset(); carregarDados(); }
+    });
+
+    // Função que vai gerar a ficha (Ainda vamos construir a página html dela)
+    function gerarFichaPDF(colaboradorId) {
+        window.open(`/ficha_epi.html?id=${colaboradorId}`, '_blank');
+    }
+
+    // Função para excluir EPI
+    async function excluirEpi(id) {
+        if (!confirm('Tem certeza que deseja excluir este EPI do catálogo? Essa ação não pode ser desfeita.')) return;
+
+        const res = await fetch(`/api/epis/${id}`, { method: 'DELETE' });
+        
+        if (res.ok) {
+            carregarDados(); // Recarrega a tabela
+        } else {
+            alert('Erro ao excluir o EPI. Ele pode estar vinculado a uma entrega.');
+        }
+    }
+
+    carregarDados();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS Engenharia - Contratos</title>
+    <style>
+        :root { --azul-escuro: #1a2b4c; --amarelo-css: #f5b041; --cinza-fundo: #f4f6f8; --branco: #ffffff; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--cinza-fundo); margin: 0; padding: 0; color: #333; }
+        .menu { background: var(--azul-escuro); padding: 15px; text-align: center; display: flex; justify-content: center; align-items: center; gap: 30px; flex-wrap: wrap;}
+        .menu a { color: var(--branco); text-decoration: none; font-size: 16px; font-weight: 600; }
+        .menu a:hover, .menu a.active { color: var(--amarelo-css); }
+        .container { max-width: 1100px; margin: 30px auto; padding: 20px; background: var(--branco); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h1 { color: var(--azul-escuro); text-align: center; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;}
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; color: #444;}
+        input, select { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+        button { background-color: var(--azul-escuro); color: white; padding: 10px; border: none; width: 100%; cursor: pointer; border-radius: 4px; font-size: 16px; font-weight: bold; }
+        button:hover { background-color: #0f1c33; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="menu">
+    <a href="index.html">📊 Dashboard</a>
+    <a href="colaboradores.html">👥 Colaboradores</a>
+    <a href="asos.html">🩺 ASO</a>
+    <a href="epi.html">🦺 EPI</a>
+    <a href="documentos.html">📜 Documentos Legais</a>
+    <a href="contratos.html" class="active">📑 Contratos</a>
+    <a href="transferencia.html">🔄 Transferência</a>
+</div>
+
+<div class="container">
+    <h1>Gestão de Contratos</h1>
+    <form id="contratoForm">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Número do Contrato:</label>
+                <input type="text" id="numero_contrato" placeholder="Ex: 00779/2025" required>
+            </div>
+            <div class="form-group">
+                <label>Cliente:</label>
+                <input type="text" id="cliente" value="Equatorial" required>
+            </div>
+            <div class="form-group">
+                <label>Estado (UF):</label>
+                <input type="text" id="estado" placeholder="Ex: PA" maxlength="2" required>
+            </div>
+            <div class="form-group">
+                <label>Descrição:</label>
+                <input type="text" id="descricao" placeholder="Ex: Obras de distribuição no Pará">
+            </div>
+        </div>
+        <button type="submit">Cadastrar Contrato</button>
+    </form>
+
+    <h2>Contratos Cadastrados</h2>
+    <table id="tabelaContratos">
+        <thead>
+            <tr>
+                <th>Número do Contrato</th>
+                <th>Cliente</th>
+                <th>UF</th>
+                <th>Descrição</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    async function carregarContratos() {
+        const res = await fetch('/api/contratos');
+        const contratos = await res.json();
+        const tbody = document.querySelector('#tabelaContratos tbody');
+        tbody.innerHTML = '';
+        contratos.forEach(c => {
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${c.numero_contrato}</strong></td>
+                    <td>${c.cliente}</td>
+                    <td>${c.estado}</td>
+                    <td>${c.descricao || '-'}</td>
+                </tr>
+            `;
+        });
+    }
+
+    document.getElementById('contratoForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const novoContrato = {
+            numero_contrato: document.getElementById('numero_contrato').value,
+            cliente: document.getElementById('cliente').value,
+            estado: document.getElementById('estado').value,
+            descricao: document.getElementById('descricao').value
+        };
+
+        const res = await fetch('/api/contratos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(novoContrato)
+        });
+
+        if (res.ok) {
+            alert('Contrato cadastrado!');
+            document.getElementById('contratoForm').reset();
+            carregarContratos();
+        } else {
+            alert('Erro ao cadastrar contrato. Verifique se o número já existe.');
+        }
+    });
+
+    carregarContratos();
+</script>
+</body>
+</html>

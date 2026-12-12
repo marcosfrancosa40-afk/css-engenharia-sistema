@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Carta de Autorização - CSS Engenharia</title>
+    <style>
+        @page { size: A4; margin: 10mm; }
+        body { font-family: Arial, sans-serif; font-size: 10px; color: #000; margin: 0; padding: 0; background: #f0f0f0;}
+        
+        .page { background: white; width: 210mm; min-height: 297mm; margin: 10px auto; padding: 10mm; box-sizing: border-box; box-shadow: 0 0 10px rgba(0,0,0,0.2);}
+        
+        table { width: 100%; border-collapse: collapse; margin-bottom: -1px; }
+        th, td { border: 1px solid #000; padding: 5px; text-align: left; vertical-align: middle;}
+        
+        /* Cabeçalho */
+        .header-table td { border: none; padding: 5px; }
+        .header-logo { width: 20%; text-align: center; }
+        .header-title { width: 60%; text-align: center; font-weight: bold; font-size: 14px; }
+        .header-rev { width: 20%; text-align: center; font-size: 9px;}
+        
+        /* Texto da autorização */
+        .text-box { font-size: 11px; text-align: justify; line-height: 1.4; padding: 10px;}
+        
+        /* Grid de NRs */
+        .nr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 15px 0; }
+        .nr-box { border: 1px solid #000; padding: 10px; }
+        .nr-box h4 { margin: 0 0 10px 0; background: #e6e6e6; padding: 5px; text-align: center; font-size: 11px;}
+        .nr-item { display: flex; align-items: center; gap: 10px; font-size: 11px; margin-bottom: 8px; font-weight: bold;}
+        .nr-item input { width: 20px; height: 20px; }
+        
+        /* Símbolos de Risco (Simplificados com emojis/cores) */
+        .risco { display: inline-block; width: 15px; height: 15px; border-radius: 50%; margin-right: 5px; text-align: center; line-height: 15px; color: white; font-size: 10px;}
+        .risco-azul { background: #0000ff; }
+        .risco-amarelo { background: #ffc107; color: black;}
+        .risco-verde { background: #28a745; }
+        .risco-vermelho { background: #dc3545; }
+        .risco-marrom { background: #8b4513; }
+
+        /* Assinaturas */
+        .assinatura-box { height: 60px; text-align: center; vertical-align: bottom; font-size: 10px; color: #555; border: 1px solid #000;}
+        
+        /* Rodapé */
+        .footer { margin-top: 20px; font-size: 8px; color: #333; display: flex; justify-content: space-between; line-height: 1.3;}
+        .linha-azul { border-top: 2px solid #1a73e8; margin-bottom: 5px; }
+
+        /* Formulário de Edição (Fica oculto na impressão) */
+        #editForm { background: #fff; padding: 20px; margin: 10px auto; width: 210mm; box-sizing: border-box; border-bottom: 2px solid #333; }
+        #editForm .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;}
+        #editForm label { font-weight: bold; display: block; margin-bottom: 2px; font-size: 11px;}
+        #editForm input { width: 100%; padding: 5px; border: 1px solid #ccc; border-radius: 3px; font-size: 11px;}
+        #editForm button { padding: 10px 20px; background: #1a2b4c; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px;}
+
+        @media print {
+            body { background: white; }
+            .page { margin: 0; box-shadow: none; width: 100%; height: auto; padding: 0;}
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAINEL DE EDIÇÃO (Só aparece na tela) -->
+    <div id="editForm" class="no-print">
+        <h2>Preencha os dados manuais da Autorização:</h2>
+        <div class="form-grid">
+            <div><label>Obra / Local de Trabalho:</label><input type="text" id="edit_local_trabalho"></div>
+            <div><label>Data de Emissão:</label><input type="date" id="edit_data_emissao"></div>
+        </div>
+        <button onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
+    </div>
+
+    <div class="page">
+        <div id="loading" style="text-align: center; padding: 50px; font-size: 16px; font-weight: bold; color: #1a2b4c;">Carregando dados...</div>
+
+        <div id="conteudoFicha" style="display: none;">
+            <!-- Cabeçalho -->
+            <table class="header-table">
+                <tr>
+                    <td class="header-logo">
+                        <img src="logo.png.png" alt="Logo CSS Engenharia" style="max-width: 150px; max-height: 60px;">
+                    </td>
+                    <td class="header-title">
+                        CARTA DE AUTORIZAÇÃO E RATIFICAÇÃO<br>
+                        NRs - 10, 18 SEP, 11, 12, 33 E 35
+                    </td>
+                    <td class="header-rev">
+                        Rev.: 00<br>
+                        Data: ____/____/______<br>
+                        Página 1 de 1
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Dados do Colaborador -->
+            <table>
+                <tr>
+                    <td style="width: 50%;"><strong>Nome:</strong> <span id="f_nome" style="text-transform: uppercase;"></span></td>
+                    <td><strong>Matrícula:</strong> <span id="f_matricula"></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Função:</strong> <span id="f_funcao"></span></td>
+                    <td><strong>CPF:</strong> <span id="f_cpf"></span></td>
+                </tr>
+                <tr>
+                    <td colspan="2"><strong>Local de Trabalho:</strong> <span id="f_local_trabalho"></span></td>
+                </tr>
+            </table>
+
+            <!-- Texto Legal -->
+            <table>
+                <tr>
+                    <td class="text-box">
+                        A CSS ENGENHARIA autoriza o colaborador acima, a executar as atividades em conformidade com as Normas Regulamentadoras (NRs) e a Permissão de Trabalho (PT), para as quais o mesmo encontra-se devidamente treinado e/ou qualificado, conforme Assinatura e/ou Certificado de Treinamento em anexo. O não cumprimento das normas de segurança e saúde no trabalho poderá acarretar em medidas administrativas e disciplinares, conforme a legislação trabalhista vigente.
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Grid de NRs (Caixas de Seleção Visual) -->
+            <div class="nr-grid">
+                <div class="nr-box">
+                    <h4>NR 10 - SEGURANÇA EM INSTALAÇÕES E SERVIÇOS EM ELETRICIDADE</h4>
+                    <div class="nr-item"><input type="checkbox" id="chk_nr10" disabled> <span class="risco risco-azul">⚡</span> Autorizado a trabalhar em SEP</div>
+                    <div class="nr-item"><input type="checkbox" id="chk_sep" disabled> <span class="risco risco-azul">⚡</span> Sistema Elétrico de Potência (SEP)</div>
+                    <p style="font-size: 9px; margin-top: 5px;">Treinamento válido até: ____/____/______</p>
+                </div>
+                
+                <div class="nr-box">
+                    <h4>NR 35 - TRABALHO EM ALTURA</h4>
+                    <div class="nr-item"><input type="checkbox" id="chk_nr35" disabled> <span class="risco risco-verde">⬆</span> Autorizado a trabalhar acima de 2,00m</div>
+                    <div class="nr-item"><input type="checkbox" id="chk_nr18" disabled> <span class="risco risco-marrom">🏗</span> NR 18 - Construção Civil (se aplicável)</div>
+                    <p style="font-size: 9px; margin-top: 5px;">Treinamento válido até: ____/____/______</p>
+                </div>
+
+                <div class="nr-box">
+                    <h4>NR 11 - TRANSPORTE, MOVIMENTAÇÃO E ARMAZENAGEM</h4>
+                    <div class="nr-item"><input type="checkbox" id="chk_nr11" disabled> <span class="risco risco-amarelo">⚠</span> Operador de Empilhadeira / Ponte Rolante</div>
+                    <div class="nr-item"><input type="checkbox" id="chk_nr12" disabled> <span class="risco risco-vermelho">⚙</span> NR 12 - Máquinas e Equipamentos</div>
+                    <p style="font-size: 9px; margin-top: 5px;">Treinamento válido até: ____/____/______</p>
+                </div>
+
+                <div class="nr-box">
+                    <h4>OUTRAS AUTORIZAÇÕES</h4>
+                    <div class="nr-item"><input type="checkbox" id="chk_nr33" disabled> <span class="risco risco-azul">🛡</span> NR 33 - Espaços Confinados</div>
+                    <div class="nr-item"><input type="checkbox" id="chk_primeiros_socorros" disabled> <span class="risco risco-verde">➕</span> Primeiros Socorros / Brigada</div>
+                    <p style="font-size: 9px; margin-top: 5px;">Treinamento válido até: ____/____/______</p>
+                </div>
+            </div>
+
+            <!-- Observações e Validade -->
+            <table>
+                <tr>
+                    <td style="height: 40px; vertical-align: top;">
+                        <strong>Observações:</strong> <span id="f_observacoes">_______________________________________________________________________________________</span>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Assinaturas -->
+            <table style="margin-top: 30px; border: none;">
+                <tr>
+                    <td style="width: 50%; border: none; text-align: center; border-top: 1px solid #000; padding-top: 5px;">Assinatura do Colaborador</td>
+                    <td style="width: 50%; border: none;"></td>
+                    <td style="width: 50%; border: none; text-align: center; border-top: 1px solid #000; padding-top: 5px;">SESMT / Engenheiro de Segurança</td>
+                </tr>
+            </table>
+
+            <!-- Rodapé -->
+            <div class="footer" style="margin-top: 40px;">
+                <div>
+                    <div class="linha-azul"></div>
+                    Rua Nova Betel, 13 - Quadra 122 - Jardim São Cristóvão<br>
+                    CEP: 65.055-370 | São Luís/MA<br>
+                    www.cssengenharia.com.br
+                </div>
+                <div style="text-align: right;">
+                    <div class="linha-azul"></div>
+                    CNPJ: 14.046.062/0001-49<br>
+                    contato@cssengenharia.com.br<br>
+                    São Luís, ____ de ______________ de 2026.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function carregarDados() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const colaboradorId = urlParams.get('id');
+
+            if (!colaboradorId) {
+                document.getElementById('loading').innerHTML = "Erro: Selecione um colaborador na tela anterior.";
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/colaboradores');
+                const colabs = await res.json();
+                const colab = colabs.find(c => c.id == colaboradorId);
+
+                if (!colab) {
+                    document.getElementById('loading').innerHTML = "Colaborador não encontrado.";
+                    return;
+                }
+
+                // Preenche os dados básicos
+                const preencher = (id, valor) => { document.getElementById(id).innerText = valor || '-'; };
+                
+                preencher('f_nome', colab.nome_completo);
+                preencher('f_matricula', colab.matricula);
+                preencher('f_funcao', colab.funcao);
+                preencher('f_cpf', colab.cpf);
+
+                // Preenche a Obra
+                const localTrabalho = colab.nome_obra || 'Não alocado';
+                document.getElementById('edit_local_trabalho').value = localTrabalho;
+                preencher('f_local_trabalho', localTrabalho);
+
+                // Marca as caixinhas de NRs que estão no banco como "true"
+                if (colab.nr10) document.getElementById('chk_nr10').checked = true;
+                if (colab.sep) document.getElementById('chk_sep').checked = true;
+                if (colab.nr11) document.getElementById('chk_nr11').checked = true;
+                if (colab.nr12) document.getElementById('chk_nr12').checked = true;
+                if (colab.nr18) document.getElementById('chk_nr18').checked = true;
+                if (colab.nr35) document.getElementById('chk_nr35').checked = true;
+                // NR33 não estava no cadastro original, então deixamos desmarcada por padrão
+                document.getElementById('chk_nr33').checked = false; 
+                document.getElementById('chk_primeiros_socorros').checked = false; 
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('conteudoFicha').style.display = 'block';
+
+                // Atualiza o local de trabalho em tempo real na tela
+                document.getElementById('edit_local_trabalho').addEventListener('input', (e) => {
+                    preencher('f_local_trabalho', e.target.value);
+                });
+
+            } catch (err) {
+                document.getElementById('loading').innerHTML = "Erro ao carregar: " + err.message;
+            }
+        }
+
+        carregarDados();
+    </script>
+</body>
+</html>

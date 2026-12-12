@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS Engenharia - Login</title>
+    <style>
+        :root { --azul-escuro: #1a2b4c; --amarelo-css: #f5b041; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--azul-escuro); display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .login-box { background: white; padding: 40px; border-radius: 8px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .login-box h1 { text-align: center; color: var(--azul-escuro); margin-bottom: 30px; font-size: 24px;}
+        .login-box h1 span { color: var(--amarelo-css); }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #444; }
+        input { width: 100%; padding: 12px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+        button { width: 100%; padding: 12px; background-color: var(--azul-escuro); color: white; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s;}
+        button:hover { background-color: #0f1c33; }
+        .erro { color: red; text-align: center; margin-bottom: 15px; font-weight: bold; display: none; }
+    </style>
+</head>
+<body>
+<div class="login-box">
+    <h1>CSS <span>Engenharia</span></h1>
+    <div id="mensagemErro" class="erro">E-mail ou senha inválidos!</div>
+    <form id="loginForm">
+        <div class="form-group">
+            <label>E-mail:</label>
+            <input type="email" id="email" required placeholder="admin@css.com">
+        </div>
+        <div class="form-group">
+            <label>Senha:</label>
+            <input type="password" id="senha" required placeholder="admin123">
+        </div>
+        <button type="submit">Entrar no Sistema</button>
+    </form>
+</div>
+<script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const senha = document.getElementById('senha').value;
+        const erroDiv = document.getElementById('mensagemErro');
+
+        try {
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, senha })
+            });
+
+            if (res.ok) {
+                window.location.href = '/index.html';
+            } else {
+                erroDiv.style.display = 'block';
+            }
+        } catch (err) {
+            alert('Erro de conexão com o servidor.');
+        }
+    });
+</script>
+</body>
+</html>

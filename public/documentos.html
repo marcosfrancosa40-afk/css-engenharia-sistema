@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS Engenharia - Documentos Legais</title>
+    <style>
+        :root { --azul-escuro: #1a2b4c; --amarelo-css: #f5b041; --cinza-fundo: #f4f6f8; --branco: #ffffff; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--cinza-fundo); margin: 0; padding: 0; color: #333; }
+        .menu { background: var(--azul-escuro); padding: 15px; text-align: center; display: flex; justify-content: center; align-items: center; gap: 30px; flex-wrap: wrap;}
+        .menu a { color: var(--branco); text-decoration: none; font-size: 16px; font-weight: 600; }
+        .menu a:hover, .menu a.active { color: var(--amarelo-css); }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 20px; background: var(--branco); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h1 { color: var(--azul-escuro); text-align: center; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;}
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; color: #444;}
+        input, select, textarea { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+        
+        button { background-color: var(--azul-escuro); color: white; padding: 10px; border: none; width: 100%; cursor: pointer; border-radius: 4px; font-size: 16px; font-weight: bold; }
+        button:hover { background-color: #0f1c33; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #f2f2f2; }
+        
+        .status-ok { background-color: #d4edda; color: #155724; font-weight: bold; text-align: center; padding: 4px; border-radius: 4px;}
+        .status-aviso { background-color: #fff3cd; color: #856404; font-weight: bold; text-align: center; padding: 4px; border-radius: 4px;}
+        .status-vencido { background-color: #f8d7da; color: #721c24; font-weight: bold; text-align: center; padding: 4px; border-radius: 4px;}
+        
+        .btn-excluir { background-color: #dc3545; padding: 5px 10px; font-size: 12px; width: auto; }
+        .btn-pdf { background-color: #007bff; padding: 5px 10px; font-size: 12px; text-decoration: none; color: white; border-radius: 4px; font-weight: bold; display: inline-block;}
+
+        /* Timeline */
+        #painelHistorico { display: none; background: #e9ecef; padding: 20px; border-radius: 8px; margin-top: 30px; border-left: 5px solid var(--azul-escuro);}
+        .timeline-item { border-left: 2px solid #999; padding-left: 15px; margin-bottom: 20px; position: relative; }
+        .timeline-item::before { content: ''; position: absolute; left: -7px; top: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--azul-escuro); }
+        .timeline-item h4 { margin: 0 0 5px 0; color: #333; font-size: 16px;}
+        .timeline-item p { margin: 0; font-size: 14px; color: #666; }
+    </style>
+</head>
+<body>
+
+<div class="menu">
+    <a href="index.html">📊 Dashboard</a>
+    <a href="colaboradores.html">👥 Colaboradores</a>
+    <a href="asos.html">🩺 ASO</a>
+    <a href="epi.html">🦺 EPI</a>
+    <a href="documentos.html" class="active">📜 Documentos Legais</a>
+    <a href="contratos.html">📑 Contratos</a>
+    <a href="transferencia.html">🔄 Transferência</a>
+</div>
+
+<div class="container">
+    <h1>Documentos Legais da Empresa</h1>
+    
+    <form id="docForm" enctype="multipart/form-data">
+        <div class="form-grid">
+            <div class="form-group">
+                <label>Contrato Guarda-Chuva:</label>
+                <select id="contrato_id" required>
+                    <option value="">Selecione o contrato...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Tipo de Documento:</label>
+                <select id="tipo_documento" required>
+                    <option value="PCMSO">PCMSO</option>
+                    <option value="PGR">PGR</option>
+                    <option value="LTCAT">LTCAT</option>
+                    <option value="PAE">PAE</option>
+                    <option value="Outro">Outro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Revisão:</label>
+                <input type="text" id="revisao" placeholder="Ex: Rev. 01" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Número/Registro:</label>
+                <input type="text" id="numero_registro">
+            </div>
+            <div class="form-group">
+                <label>Elaborado por:</label>
+                <input type="text" id="elaborado_por">
+            </div>
+            <div class="form-group">
+                <label>Data de Elaboração:</label>
+                <input type="date" id="data_elaboracao" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Data de Validade:</label>
+                <input type="date" id="data_validade">
+            </div>
+            <div class="form-group">
+                <label>Anexar Documento (PDF):</label>
+                <input type="file" id="arquivo_pdf" name="arquivo_pdf" accept="application/pdf">
+            </div>
+            <div class="form-group">
+                <label>Observações:</label>
+                <input type="text" id="observacoes">
+            </div>
+        </div>
+        <button type="submit">Cadastrar Documento</button>
+    </form>
+
+    <h2>Documentos Cadastrados</h2>
+    <table id="tabelaDocs">
+        <thead>
+            <tr>
+                <th>Contrato</th>
+                <th>Tipo</th>
+                <th>Revisão</th>
+                <th>Validade</th>
+                <th>Status</th>
+                <th>Arquivo</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div id="painelHistorico">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 id="tituloHistorico" style="margin: 0; color: #333;">Histórico de Revisões</h3>
+            <button onclick="fecharHistorico()" style="width: auto; padding: 5px 15px; background: #dc3545;">Fechar</button>
+        </div>
+        <div id="listaHistorico" style="margin-top: 15px;"></div>
+    </div>
+</div>
+
+<script>
+    let todosDocumentos = [];
+
+    async function carregarContratos() {
+        const res = await fetch('/api/contratos');
+        const contratos = await res.json();
+        const select = document.getElementById('contrato_id');
+        select.innerHTML = '<option value="">Selecione o contrato...</option>';
+        contratos.forEach(c => {
+            select.innerHTML += `<option value="${c.id}">${c.numero_contrato} - ${c.cliente} (${c.estado})</option>`;
+        });
+    }
+
+    async function carregarDocumentos() {
+        const res = await fetch('/api/documentos');
+        todosDocumentos = await res.json();
+        
+        // Agrupar por tipo e contrato para pegar o mais recente
+        const resumo = {};
+        const docsOrdenados = [...todosDocumentos].sort((a, b) => new Date(b.data_elaboracao) - new Date(a.data_elaboracao));
+
+        docsOrdenados.forEach(d => {
+            const chave = `${d.tipo_documento}_${d.contrato_id || 'sem_contrato'}`;
+            if (!resumo[chave]) resumo[chave] = d;
+        });
+
+        const tbody = document.querySelector('#tabelaDocs tbody');
+        tbody.innerHTML = '';
+        const hoje = new Date();
+
+        Object.values(resumo).forEach(d => {
+            const dtValidade = d.data_validade ? d.data_validade.split('T')[0].split('-').reverse().join('/') : 'Indeterminado';
+            
+            let statusHtml = '<span class="status-ok">EM DIA</span>';
+            if (d.data_validade) {
+                const validadeDate = new Date(d.data_validade);
+                const diasParaVencer = Math.ceil((validadeDate - hoje) / (1000 * 60 * 60 * 24));
+                if (diasParaVencer < 0) statusHtml = '<span class="status-vencido">VENCIDO</span>';
+                else if (diasParaVencer <= 30) statusHtml = `<span class="status-aviso">VENCE EM ${diasParaVencer} DIAS</span>`;
+            }
+
+            let arquivoHtml = '<span style="color:#999;">Sem arquivo</span>';
+            if (d.arquivo_pdf) arquivoHtml = `<a href="/uploads/${d.arquivo_pdf}" target="_blank" class="btn-pdf">📄 PDF</a>`;
+
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${d.numero_contrato || 'Sem Contrato'}</strong></td>
+                    <td>${d.tipo_documento}</td>
+                    <td>${d.revisao || '-'}</td>
+                    <td>${dtValidade}</td>
+                    <td>${statusHtml}</td>
+                    <td>${arquivoHtml}</td>
+                    <td>
+                        <button class="btn-excluir" onclick="verHistorico('${d.tipo_documento}', ${d.contrato_id})">Histórico</button>
+                        <button class="btn-excluir" onclick="excluirDoc(${d.id})">Excluir</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function verHistorico(tipoDocumento, contratoId) {
+        const painel = document.getElementById('painelHistorico');
+        const lista = document.getElementById('listaHistorico');
+        document.getElementById('tituloHistorico').innerText = `Histórico: ${tipoDocumento}`;
+        
+        // Filtra pelo tipo e pelo contrato
+        const historico = todosDocumentos.filter(d => d.tipo_documento === tipoDocumento && d.contrato_id === contratoId);
+        lista.innerHTML = '';
+        
+        if (historico.length === 0) {
+            lista.innerHTML = '<p>Nenhum registro encontrado.</p>';
+        } else {
+            historico.sort((a, b) => new Date(b.data_elaboracao) - new Date(a.data_elaboracao));
+            historico.forEach(d => {
+                const dtElab = d.data_elaboracao ? d.data_elaboracao.split('T')[0].split('-').reverse().join('/') : '-';
+                const dtVal = d.data_validade ? d.data_validade.split('T')[0].split('-').reverse().join('/') : 'Indeterminado';
+                let linkPdf = d.arquivo_pdf ? `<a href="/uploads/${d.arquivo_pdf}" target="_blank" style="font-size: 12px; color: #007bff;">📄 Abrir Arquivo</a>` : 'Sem arquivo';
+                lista.innerHTML += `
+                    <div class="timeline-item">
+                        <h4>${d.revisao} (Elaborado em ${dtElab}) - Contrato: ${d.numero_contrato || 'N/A'}</h4>
+                        <p><strong>Validade:</strong> ${dtVal} | <strong>Responsável:</strong> ${d.elaborado_por || '-'} | ${linkPdf}</p>
+                    </div>
+                `;
+            });
+        }
+        painel.style.display = 'block';
+        painel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function fecharHistorico() { document.getElementById('painelHistorico').style.display = 'none'; }
+
+    document.getElementById('docForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData();
+        
+        formData.append('contrato_id', document.getElementById('contrato_id').value);
+        formData.append('tipo_documento', document.getElementById('tipo_documento').value);
+        formData.append('revisao', document.getElementById('revisao').value);
+        formData.append('numero_registro', document.getElementById('numero_registro').value);
+        formData.append('elaborado_por', document.getElementById('elaborado_por').value);
+        formData.append('data_elaboracao', document.getElementById('data_elaboracao').value);
+        formData.append('data_validade', document.getElementById('data_validade').value);
+        formData.append('observacoes', document.getElementById('observacoes').value);
+        
+        const arquivoInput = document.getElementById('arquivo_pdf');
+        if (arquivoInput.files[0]) formData.append('arquivo_pdf', arquivoInput.files[0]);
+
+        const res = await fetch('/api/documentos', { method: 'POST', body: formData });
+
+        if (res.ok) {
+            alert('Documento cadastrado com sucesso!');
+            document.getElementById('docForm').reset();
+            fecharHistorico();
+            carregarDocumentos();
+        } else {
+            alert('Erro ao cadastrar documento.');
+        }
+    });
+
+    async function excluirDoc(id) {
+        if (!confirm('Tem certeza que deseja excluir este documento?')) return;
+        const res = await fetch(`/api/documentos/${id}`, { method: 'DELETE' });
+        if (res.ok) carregarDocumentos();
+    }
+
+    carregarContratos();
+    carregarDocumentos();
+</script>
+</body>
+</html>

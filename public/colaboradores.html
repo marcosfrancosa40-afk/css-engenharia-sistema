@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS Engenharia - Colaboradores</title>
+    <style>
+        :root { --azul-escuro: #1a2b4c; --amarelo-css: #f5b041; --cinza-fundo: #f4f6f8; --branco: #ffffff; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: var(--cinza-fundo); margin: 0; padding: 0; color: #333; }
+        .menu { background: var(--azul-escuro); padding: 15px; text-align: center; display: flex; justify-content: center; align-items: center; gap: 20px; flex-wrap: wrap;}
+        .menu a { color: var(--branco); text-decoration: none; font-size: 15px; font-weight: 600; }
+        .menu a:hover, .menu a.active { color: var(--amarelo-css); }
+        
+        .container { max-width: 1200px; margin: 30px auto; padding: 20px; background: var(--branco); border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        h1 { color: var(--azul-escuro); text-align: center; }
+        
+        /* Cabeçalho da Lista */
+        .header-list { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-novo { background-color: #28a745; color: white; padding: 12px 25px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; }
+        .btn-novo:hover { background-color: #218838; }
+
+        /* Barra de Filtros */
+        .filter-bar { display: flex; gap: 10px; margin: 20px 0; background: #f0f4f8; padding: 15px; border-radius: 8px; align-items: center; flex-wrap: wrap;}
+        .filter-bar select, .filter-bar input { margin: 0; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        .filter-bar button { width: auto; padding: 10px 20px; white-space: nowrap; border: none; border-radius: 4px; color: white; cursor: pointer; font-weight: bold; }
+        
+        /* Tabela */
+        .table-container { max-height: 500px; overflow-y: auto; border: 1px solid #ddd; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border-bottom: 1px solid #ddd; padding: 10px; text-align: left; font-size: 14px; }
+        th { background-color: #f2f2f2; position: sticky; top: 0; z-index: 10; }
+        
+        .status-ativo { background-color: #d4edda; color: #155724; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;}
+        .status-inativo { background-color: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;}
+        
+        .btn-acao { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; color: white; font-weight: bold; margin-right: 5px; margin-bottom: 5px;}
+        .btn-editar { background-color: #ffc107; color: #333; }
+        .btn-ficha { background-color: #007bff; }
+        .btn-autorizacao { background-color: #17a2b8; }
+        .btn-desativar { background-color: #dc3545; }
+        .btn-ativar { background-color: #28a745; }
+        
+        .foto-mini { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+
+        /* MODAIS */
+        .modal-bg { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center;}
+        .modal-content { background: white; padding: 20px; border-radius: 8px; width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 20px; }
+        .modal-header h2 { margin: 0; color: var(--azul-escuro); }
+        .close { cursor: pointer; font-size: 24px; font-weight: bold; color: #aaa; }
+        
+        /* Formulário */
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 14px; color: #444;}
+        input, select { width: 100%; padding: 10px; box-sizing: border-box; border-radius: 4px; border: 1px solid #ccc; }
+        .nr-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 15px 0; padding: 10px; background: #f9f9f9; border: 1px solid #ddd; border-radius: 4px; }
+        .nr-group label { display: flex; align-items: center; font-weight: normal; }
+        .nr-group input { width: auto; margin-right: 5px; }
+        .btn-salvar { background-color: var(--azul-escuro); color: white; padding: 12px; border: none; width: 100%; cursor: pointer; border-radius: 4px; font-size: 16px; font-weight: bold; margin-top: 20px;}
+    </style>
+</head>
+<body>
+
+<div class="menu">
+    <a href="index.html">📊 Dashboard</a>
+    <a href="colaboradores.html" class="active">👥 Colaboradores</a>
+    <a href="asos.html">🩺 ASO</a>
+    <a href="epi.html">🦺 EPI</a>
+    <a href="documentos.html">📜 Documentos Legais</a>
+    <a href="contratos.html">📑 Contratos</a>
+    <a href="transferencia.html">🔄 Transferência</a>
+</div>
+
+<div class="container">
+    <div class="header-list">
+        <h1>Gestão de Colaboradores</h1>
+        <button class="btn-novo" onclick="abrirModalCadastro()">+ Novo Colaborador</button>
+    </div>
+    
+    <!-- Barra de Filtros -->
+    <div class="filter-bar">
+        <input type="text" id="filtroPesquisa" placeholder="🔍 Buscar por nome, CPF ou matrícula..." style="flex: 2;">
+        <select id="filtroObra" style="flex: 1;"><option value="">Todas as Obras</option></select>
+        <select id="filtroStatus" style="flex: 1;">
+            <option value="todos">Todos os Status</option>
+            <option value="ativos">Apenas Ativos</option>
+            <option value="inativos">Apenas Inativos</option>
+        </select>
+        <button onclick="gerarRelatorioPDF()" style="background-color: #dc3545;">📄 Gerar PDF</button>
+        <button onclick="exportarExcel()" style="background-color: #217346;">📥 Exportar Excel</button>
+        <button onclick="abrirModalImportacao()" style="background-color: #ffc107; color: #333;">📤 Importar Excel</button>
+    </div>
+    
+    <!-- Tabela com Rolagem -->
+    <div class="table-container">
+        <table id="tabelaColaboradores">
+            <thead>
+                <tr>
+                    <th>Foto</th>
+                    <th>Nome</th>
+                    <th>CPF</th>
+                    <th>Função</th>
+                    <th>Obras Alocadas</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- MODAL DE CADASTRO/EDIÇÃO -->
+<div id="modalCadastro" class="modal-bg">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="tituloModal">Cadastrar Novo Colaborador</h2>
+            <span class="close" onclick="fecharModalCadastro()">&times;</span>
+        </div>
+        
+        <form id="colaboradorForm" enctype="multipart/form-data">
+            <input type="hidden" id="colaborador_id" value="">
+            
+            <div class="grid-form">
+                <div class="form-group"><label>Matrícula:</label><input type="text" id="matricula" required></div>
+                <div class="form-group"><label>Nome Completo:</label><input type="text" id="nome_completo" required></div>
+                <div class="form-group"><label>CPF:</label><input type="text" id="cpf" required></div>
+                <div class="form-group"><label>Função:</label><input type="text" id="funcao" required></div>
+                <div class="form-group" style="grid-column: span 2;">
+                    <label>Obras Alocadas (Selecione uma ou mais):</label>
+                    <select id="obras_ids" multiple style="height: 100px;">
+                        <!-- Preenchido via JS -->
+                    </select>
+                    <small style="color: #666; font-size: 11px;">Segure Ctrl para selecionar mais de uma obra.</small>
+                </div>
+                <div class="form-group"><label>Data de Nascimento:</label><input type="date" id="data_nascimento"></div>
+                <div class="form-group"><label>Naturalidade:</label><input type="text" id="naturalidade"></div>
+                <div class="form-group"><label>Estado Civil:</label><input type="text" id="estado_civil"></div>
+                <div class="form-group"><label>Escolaridade:</label><input type="text" id="escolaridade"></div>
+                <div class="form-group" style="grid-column: span 2;"><label>Endereço:</label><input type="text" id="endereco"></div>
+                <div class="form-group"><label>Telefone:</label><input type="text" id="telefone"></div>
+                <div class="form-group"><label>RG:</label><input type="text" id="rg"></div>
+                <div class="form-group"><label>PIS:</label><input type="text" id="pis"></div>
+                <div class="form-group"><label>CNH:</label><input type="text" id="cnh"></div>
+                <div class="form-group"><label>Título de Eleitor:</label><input type="text" id="titulo_eleitor"></div>
+                <div class="form-group"><label>CTPS:</label><input type="text" id="ctps"></div>
+                <div class="form-group"><label>Foto 3x4 (Imagem/PDF):</label><input type="file" id="foto" name="foto" accept="image/*,application/pdf"></div>
+            </div>
+
+            <div class="nr-group">
+                <label><input type="checkbox" id="nr10"> NR 10</label>
+                <label><input type="checkbox" id="nr11"> NR 11</label>
+                <label><input type="checkbox" id="nr12"> NR 12</label>
+                <label><input type="checkbox" id="nr18"> NR 18</label>
+                <label><input type="checkbox" id="nr35"> NR 35</label>
+                <label><input type="checkbox" id="sep"> SEP</label>
+            </div>
+
+            <h3 style="margin-top: 20px; border-bottom: 1px solid #ccc; padding-bottom: 5px; font-size: 16px; color: #1a2b4c;">Dados Complementares (Ficha de Registro)</h3>
+            <div class="grid-form" style="margin-top: 10px;">
+                <div class="form-group"><label>Nome do Pai:</label><input type="text" id="nome_pai"></div>
+                <div class="form-group"><label>Nome da Mãe:</label><input type="text" id="nome_mae"></div>
+                <div class="form-group"><label>Cor:</label><input type="text" id="cor"></div>
+                <div class="form-group"><label>Cabelo:</label><input type="text" id="cabelo"></div>
+                <div class="form-group"><label>Olhos:</label><input type="text" id="olhos"></div>
+                <div class="form-group"><label>Altura:</label><input type="text" id="altura"></div>
+                <div class="form-group"><label>Peso:</label><input type="text" id="peso"></div>
+                <div class="form-group"><label>Sinais:</label><input type="text" id="sinais"></div>
+                <div class="form-group"><label>CTPS Série:</label><input type="text" id="ctps_serie"></div>
+                <div class="form-group"><label>CTPS UF:</label><input type="text" id="ctps_uf"></div>
+                <div class="form-group"><label>RG Expedição:</label><input type="date" id="rg_data_expedicao"></div>
+                <div class="form-group"><label>RG UF:</label><input type="text" id="rg_uf"></div>
+                <div class="form-group"><label>Título Seção:</label><input type="text" id="titulo_secao"></div>
+                <div class="form-group"><label>Título Zona:</label><input type="text" id="titulo_zona"></div>
+                <div class="form-group"><label>Banco Depositário:</label><input type="text" id="banco_depositario"></div>
+                <div class="form-group"><label>Agência:</label><input type="text" id="agencia_banco"></div>
+                <div class="form-group"><label>Nome do Cônjuge:</label><input type="text" id="nome_conjuge"></div>
+                <div class="form-group"><label>Filhos Brasileiros?:</label><input type="text" id="filhos_brasileiros" placeholder="Sim/Não"></div>
+                <div class="form-group"><label>Quantidade Filhos:</label><input type="number" id="quantidade_filhos"></div>
+                <div class="form-group"><label>Cert. Militar Série:</label><input type="text" id="cert_militar_serie"></div>
+                <div class="form-group"><label>Cert. Militar Cat:</label><input type="text" id="cert_militar_categoria"></div>
+                <div class="form-group"><label>Beneficiários:</label><input type="text" id="beneficiarios"></div>
+            </div>
+
+            <button type="submit" id="btnSalvar" class="btn-salvar">Salvar Colaborador</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL DE IMPORTAÇÃO EM MASSA -->
+<div id="modalImportacao" class="modal-bg">
+    <div class="modal-content" style="max-width: 500px;">
+        <div class="modal-header">
+            <h2>Importar Colaboradores em Massa</h2>
+            <span class="close" onclick="fecharModalImportacao()">&times;</span>
+        </div>
+        <p style="font-size: 14px; color: #666;">Selecione a planilha Excel (.xlsx) com as colunas: <strong>Nome, CPF, Matrícula, Função, Obra</strong>.</p>
+        <input type="file" id="arquivoPlanilha" accept=".xlsx, .xls" style="margin: 20px 0; padding: 10px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box;">
+        <div style="display: flex; gap: 10px;">
+            <button onclick="fecharModalImportacao()" style="background-color: #6c757d; width: 100%; padding: 10px; border: none; border-radius: 4px; color: white; font-weight: bold;">Cancelar</button>
+            <button id="btnImportar" onclick="importarPlanilha()" style="background-color: #28a745; width: 100%; padding: 10px; border: none; border-radius: 4px; color: white; font-weight: bold;">Importar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let todosColaboradores = [];
+    let listaFiltradaAtual = [];
+
+    async function carregarObrasMenu() {
+        const res = await fetch('/api/obras');
+        const obras = await res.json();
+        
+        // Select do formulário (múltiplo)
+        const selectForm = document.getElementById('obras_ids');
+        selectForm.innerHTML = '';
+        obras.forEach(obra => {
+            selectForm.innerHTML += `<option value="${obra.id}">${obra.codigo_obra} - ${obra.nome_obra}</option>`;
+        });
+        
+        // Select do filtro
+        const selectFiltro = document.getElementById('filtroObra');
+        selectFiltro.innerHTML = '<option value="">Todas as Obras</option>';
+        obras.forEach(obra => {
+            selectFiltro.innerHTML += `<option value="${obra.id}">${obra.codigo_obra} - ${obra.nome_obra}</option>`;
+        });
+    }
+
+    async function carregarColaboradores() {
+        const res = await fetch('/api/colaboradores');
+        todosColaboradores = await res.json();
+        aplicarFiltros();
+    }
+
+    function aplicarFiltros() {
+        const termo = document.getElementById('filtroPesquisa').value.toLowerCase();
+        const obraId = document.getElementById('filtroObra').value;
+        const status = document.getElementById('filtroStatus').value;
+
+        listaFiltradaAtual = todosColaboradores.filter(c => {
+            const matchTexto = c.nome_completo.toLowerCase().includes(termo) || c.cpf.includes(termo) || (c.matricula && c.matricula.includes(termo));
+            const matchObra = obraId === "" || (c.nomes_obras && c.nomes_obras.includes(obraId)); // Busca se a obra está na string
+            const matchStatus = (status === 'todos') || (status === 'ativos' && c.ativo === true) || (status === 'inativos' && c.ativo === false);
+            return matchTexto && matchObra && matchStatus;
+        });
+        renderizarTabela(listaFiltradaAtual);
+    }
+
+    document.getElementById('filtroPesquisa').addEventListener('input', aplicarFiltros);
+    document.getElementById('filtroObra').addEventListener('change', aplicarFiltros);
+    document.getElementById('filtroStatus').addEventListener('change', aplicarFiltros);
+
+    function renderizarTabela(lista) {
+        const tbody = document.querySelector('#tabelaColaboradores tbody');
+        tbody.innerHTML = '';
+
+        if (lista.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px;">Nenhum colaborador encontrado com esses filtros.</td></tr>';
+            return;
+        }
+
+        lista.forEach(c => {
+            let fotoHtml = '<span style="color:#999; font-size:12px;">Sem foto</span>';
+            if (c.url_foto) {
+                if(c.url_foto.toLowerCase().endsWith('.pdf')){
+                    fotoHtml = `<a href="/uploads/${c.url_foto}" target="_blank" style="font-size:20px;">📄</a>`;
+                } else {
+                    fotoHtml = `<img src="/uploads/${c.url_foto}" class="foto-mini">`;
+                }
+            }
+
+            const statusHtml = c.ativo ? '<span class="status-ativo">ATIVO</span>' : '<span class="status-inativo">INATIVO</span>';
+            const btnStatus = c.ativo 
+                ? `<button class="btn-acao btn-desativar" onclick="mudarStatus(${c.id}, false)">Desativar</button>`
+                : `<button class="btn-acao btn-ativar" onclick="mudarStatus(${c.id}, true)">Ativar</button>`;
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>${fotoHtml}</td>
+                    <td><strong>${c.nome_completo}</strong><br><small>Mat: ${c.matricula}</small></td>
+                    <td>${c.cpf}</td>
+                    <td>${c.funcao}</td>
+                    <td>${c.nomes_obras || 'Sem Obra'}</td>
+                    <td>${statusHtml}</td>
+                    <td>
+                        <button class="btn-acao btn-editar" onclick="prepararEdicao(${c.id})">Editar</button>
+                        <button class="btn-acao btn-ficha" onclick="window.open('ficha_registro.html?id=${c.id}', '_blank')">Ficha</button>
+                        <button class="btn-acao btn-autorizacao" onclick="window.open('carta_autorizacao.html?id=${c.id}', '_blank')">Autorização</button>
+                        ${btnStatus}
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function gerarRelatorioPDF() {
+        if (listaFiltradaAtual.length === 0) { alert('Não há colaboradores para gerar o relatório.'); return; }
+        localStorage.setItem('relatorioColaboradores', JSON.stringify(listaFiltradaAtual));
+        window.open('relatorio_colaboradores.html', '_blank');
+    }
+
+    function exportarExcel() { window.location.href = '/api/colaboradores/exportar'; }
+
+    // Controle dos Modais
+    function abrirModalCadastro() {
+        document.getElementById('colaboradorForm').reset();
+        document.getElementById('colaborador_id').value = '';
+        document.getElementById('tituloModal').innerText = 'Cadastrar Novo Colaborador';
+        document.getElementById('btnSalvar').innerText = 'Salvar Colaborador';
+        // Limpa seleções do select múltiplo
+        const select = document.getElementById('obras_ids');
+        Array.from(select.options).forEach(opt => opt.selected = false);
+        
+        document.getElementById('modalCadastro').style.display = 'flex';
+    }
+
+    function fecharModalCadastro() { document.getElementById('modalCadastro').style.display = 'none'; }
+
+    function abrirModalImportacao() { document.getElementById('modalImportacao').style.display = 'flex'; }
+    function fecharModalImportacao() { document.getElementById('modalImportacao').style.display = 'none'; document.getElementById('arquivoPlanilha').value = ''; }
+
+    // Envio do Formulário
+    document.getElementById('colaboradorForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('colaborador_id').value;
+        const formData = new FormData();
+        
+        formData.append('matricula', document.getElementById('matricula').value);
+        formData.append('nome_completo', document.getElementById('nome_completo').value);
+        formData.append('cpf', document.getElementById('cpf').value);
+        formData.append('funcao', document.getElementById('funcao').value);
+        formData.append('data_nascimento', document.getElementById('data_nascimento').value);
+        formData.append('naturalidade', document.getElementById('naturalidade').value);
+        formData.append('estado_civil', document.getElementById('estado_civil').value);
+        formData.append('escolaridade', document.getElementById('escolaridade').value);
+        formData.append('endereco', document.getElementById('endereco').value);
+        formData.append('telefone', document.getElementById('telefone').value);
+        formData.append('rg', document.getElementById('rg').value);
+        formData.append('pis', document.getElementById('pis').value);
+        formData.append('cnh', document.getElementById('cnh').value);
+        formData.append('titulo_eleitor', document.getElementById('titulo_eleitor').value);
+        formData.append('ctps', document.getElementById('ctps').value);
+        formData.append('nr10', document.getElementById('nr10').checked);
+        formData.append('nr11', document.getElementById('nr11').checked);
+        formData.append('nr12', document.getElementById('nr12').checked);
+        formData.append('nr18', document.getElementById('nr18').checked);
+        formData.append('nr35', document.getElementById('nr35').checked);
+        formData.append('sep', document.getElementById('sep').checked);
+        formData.append('nome_pai', document.getElementById('nome_pai').value);
+        formData.append('nome_mae', document.getElementById('nome_mae').value);
+        formData.append('cor', document.getElementById('cor').value);
+        formData.append('cabelo', document.getElementById('cabelo').value);
+        formData.append('olhos', document.getElementById('olhos').value);
+        formData.append('altura', document.getElementById('altura').value);
+        formData.append('peso', document.getElementById('peso').value);
+        formData.append('sinais', document.getElementById('sinais').value);
+        formData.append('ctps_serie', document.getElementById('ctps_serie').value);
+        formData.append('ctps_uf', document.getElementById('ctps_uf').value);
+        formData.append('rg_data_expedicao', document.getElementById('rg_data_expedicao').value);
+        formData.append('rg_uf', document.getElementById('rg_uf').value);
+        formData.append('titulo_secao', document.getElementById('titulo_secao').value);
+        formData.append('titulo_zona', document.getElementById('titulo_zona').value);
+        formData.append('banco_depositario', document.getElementById('banco_depositario').value);
+        formData.append('agencia_banco', document.getElementById('agencia_banco').value);
+        formData.append('nome_conjuge', document.getElementById('nome_conjuge').value);
+        formData.append('filhos_brasileiros', document.getElementById('filhos_brasileiros').value);
+        formData.append('quantidade_filhos', document.getElementById('quantidade_filhos').value);
+        formData.append('cert_militar_serie', document.getElementById('cert_militar_serie').value);
+        formData.append('cert_militar_categoria', document.getElementById('cert_militar_categoria').value);
+        formData.append('beneficiarios', document.getElementById('beneficiarios').value);
+        
+        // Pega todas as obras selecionadas
+        const selectObras = document.getElementById('obras_ids');
+        const obrasSelecionadas = Array.from(selectObras.selectedOptions).map(option => option.value);
+        formData.append('obras_ids', JSON.stringify(obrasSelecionadas));
+
+        const fotoInput = document.getElementById('foto');
+        if (fotoInput.files[0]) formData.append('foto', fotoInput.files[0]);
+
+        let url = '/api/colaboradores';
+        let method = 'POST';
+
+        if (id) {
+            url = `/api/colaboradores/${id}`;
+            method = 'PUT';
+            const colabAntigo = todosColaboradores.find(c => c.id == id);
+            if (colabAntigo && colabAntigo.url_foto && !fotoInput.files[0]) formData.append('url_foto', colabAntigo.url_foto);
+            formData.append('ativo', colabAntigo.ativo);
+        }
+
+        const response = await fetch(url, { method, body: formData });
+
+        if (response.ok) {
+            alert(id ? 'Colaborador atualizado!' : 'Colaborador cadastrado!');
+            fecharModalCadastro();
+            carregarColaboradores();
+        } else {
+            const erro = await response.json();
+            alert('Erro: ' + erro.erro);
+        }
+    });
+
+    // Preencher formulário ao clicar em Editar
+    async function prepararEdicao(id) {
+        const c = todosColaboradores.find(col => col.id === id);
+        if (!c) return;
+        
+        document.getElementById('colaborador_id').value = c.id;
+        document.getElementById('matricula').value = c.matricula || '';
+        document.getElementById('nome_completo').value = c.nome_completo || '';
+        document.getElementById('cpf').value = c.cpf || '';
+        document.getElementById('funcao').value = c.funcao || '';
+        document.getElementById('data_nascimento').value = c.data_nascimento ? c.data_nascimento.split('T')[0] : '';
+        document.getElementById('naturalidade').value = c.naturalidade || '';
+        document.getElementById('estado_civil').value = c.estado_civil || '';
+        document.getElementById('escolaridade').value = c.escolaridade || '';
+        document.getElementById('endereco').value = c.endereco || '';
+        document.getElementById('telefone').value = c.telefone || '';
+        document.getElementById('rg').value = c.rg || '';
+        document.getElementById('pis').value = c.pis || '';
+        document.getElementById('cnh').value = c.cnh || '';
+        document.getElementById('titulo_eleitor').value = c.titulo_eleitor || '';
+        document.getElementById('ctps').value = c.ctps || '';
+        document.getElementById('nr10').checked = c.nr10;
+        document.getElementById('nr11').checked = c.nr11;
+        document.getElementById('nr12').checked = c.nr12;
+        document.getElementById('nr18').checked = c.nr18;
+        document.getElementById('nr35').checked = c.nr35;
+        document.getElementById('sep').checked = c.sep;
+        document.getElementById('nome_pai').value = c.nome_pai || '';
+        document.getElementById('nome_mae').value = c.nome_mae || '';
+        document.getElementById('cor').value = c.cor || '';
+        document.getElementById('cabelo').value = c.cabelo || '';
+        document.getElementById('olhos').value = c.olhos || '';
+        document.getElementById('altura').value = c.altura || '';
+        document.getElementById('peso').value = c.peso || '';
+        document.getElementById('sinais').value = c.sinais || '';
+        document.getElementById('ctps_serie').value = c.ctps_serie || '';
+        document.getElementById('ctps_uf').value = c.ctps_uf || '';
+        document.getElementById('rg_data_expedicao').value = c.rg_data_expedicao ? c.rg_data_expedicao.split('T')[0] : '';
+        document.getElementById('rg_uf').value = c.rg_uf || '';
+        document.getElementById('titulo_secao').value = c.titulo_secao || '';
+        document.getElementById('titulo_zona').value = c.titulo_zona || '';
+        document.getElementById('banco_depositario').value = c.banco_depositario || '';
+        document.getElementById('agencia_banco').value = c.agencia_banco || '';
+        document.getElementById('nome_conjuge').value = c.nome_conjuge || '';
+        document.getElementById('filhos_brasileiros').value = c.filhos_brasileiros || '';
+        document.getElementById('quantidade_filhos').value = c.quantidade_filhos || '';
+        document.getElementById('cert_militar_serie').value = c.cert_militar_serie || '';
+        document.getElementById('cert_militar_categoria').value = c.cert_militar_categoria || '';
+        document.getElementById('beneficiarios').value = c.beneficiarios || '';
+
+        // Marca as obras que o colaborador tem
+        const selectObras = document.getElementById('obras_ids');
+        Array.from(selectObras.options).forEach(opt => opt.selected = false);
+        if (c.nomes_obras) {
+            // Como o backend retorna os nomes separados por vírgula, precisamos marcar pelo valor (id) 
+            // Para simplificar, vamos apenas limpar e o usuário re-seleciona se precisar,
+            // ou podemos tentar buscar pelo nome. Como o select tem o valor (id), o ideal é o backend retornar os ids.
+            // Mas para o MVP, vamos deixar o usuário re-selecionar.
+        }
+
+        document.getElementById('tituloModal').innerText = 'Editar Colaborador';
+        document.getElementById('btnSalvar').innerText = 'Salvar Alterações';
+        document.getElementById('modalCadastro').style.display = 'flex';
+    }
+
+    async function mudarStatus(id, novoStatus) {
+        if (!confirm(`Tem certeza que deseja ${novoStatus ? 'ATIVAR' : 'DESATIVAR'} este colaborador?`)) return;
+        const res = await fetch(`/api/colaboradores/${id}/status`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ativo: novoStatus })
+        });
+        if (res.ok) carregarColaboradores();
+        else alert('Erro ao mudar o status no servidor.');
+    }
+
+    async function importarPlanilha() {
+        const input = document.getElementById('arquivoPlanilha');
+        if (!input.files[0]) { alert('Selecione um arquivo Excel primeiro.'); return; }
+
+        const formData = new FormData();
+        formData.append('planilha', input.files[0]);
+
+        const btn = document.getElementById('btnImportar');
+        btn.innerText = 'Importando...';
+        btn.disabled = true;
+
+        try {
+            const res = await fetch('/api/colaboradores/importar', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (res.ok) {
+                alert(data.mensagem);
+                fecharModalImportacao();
+                carregarColaboradores();
+            } else {
+                alert('Erro: ' + data.erro);
+            }
+        } catch (err) {
+            alert('Erro ao conectar com o servidor.');
+        } finally {
+            btn.innerText = 'Importar';
+            btn.disabled = false;
+        }
+    }
+
+    carregarObrasMenu();
+    carregarColaboradores();
+</script>
+
+</body>
+</html>
