@@ -18,7 +18,7 @@ async function criarAdmin() {
       ['Administrador', 'admin@css.com', hash, 'admin']
     );
 
-    console.log('✅ Usuário administrador criado no Neon!');
+    console.log('✅ Usuário administrador criado no banco LOCAL com sucesso!');
     console.log('   E-mail: admin@css.com');
     console.log('   Senha: admin123');
     process.exit(0);
