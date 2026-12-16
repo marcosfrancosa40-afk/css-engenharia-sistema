@@ -266,6 +266,18 @@ app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
+app.put('/api/colaboradores/transferir', async (req, res) => {
+  const { colaboradores_ids, nova_obra_id } = req.body;
+  if (!colaboradores_ids || colaboradores_ids.length === 0) return res.status(400).json({ erro: 'Nenhum colaborador selecionado.' });
+  try {
+    const idsString = colaboradores_ids.join(',');
+    await pool.query(`DELETE FROM public.colaboradores_obras WHERE colaborador_id IN (${idsString})`);
+    for (const colabId of colaboradores_ids) {
+      await pool.query(`INSERT INTO public.colaboradores_obras (colaborador_id, obra_id, principal) VALUES ($1, $2, true)`, [colabId, nova_obra_id || null]);
+    }
+    res.json({ mensagem: 'Transferência realizada com sucesso!' });
+  } catch (err) { res.status(400).json({ erro: err.message }); }
+});
 
 app.put('/api/colaboradores/:id', upload.single('foto'), async (req, res) => {
   const { id } = req.params;
@@ -290,18 +302,7 @@ app.put('/api/colaboradores/:id', upload.single('foto'), async (req, res) => {
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-app.put('/api/colaboradores/transferir', async (req, res) => {
-  const { colaboradores_ids, nova_obra_id } = req.body;
-  if (!colaboradores_ids || colaboradores_ids.length === 0) return res.status(400).json({ erro: 'Nenhum colaborador selecionado.' });
-  try {
-    const idsString = colaboradores_ids.join(',');
-    await pool.query(`DELETE FROM public.colaboradores_obras WHERE colaborador_id IN (${idsString})`);
-    for (const colabId of colaboradores_ids) {
-      await pool.query(`INSERT INTO public.colaboradores_obras (colaborador_id, obra_id, principal) VALUES ($1, $2, true)`, [colabId, nova_obra_id || null]);
-    }
-    res.json({ mensagem: 'Transferência realizada com sucesso!' });
-  } catch (err) { res.status(400).json({ erro: err.message }); }
-});
+
 
 app.put('/api/colaboradores/:id/status', async (req, res) => {
   const { id } = req.params;
