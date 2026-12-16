@@ -61,6 +61,14 @@ function checkAuth(req, res, next) {
   }
   next();
 }
+
+function checkAdmin(req, res, next) {
+  if (!req.session.usuario || req.session.usuario.perfil !== 'admin') {
+    return res.status(403).json({ erro: 'Acesso restrito ao administrador' });
+  }
+  next();
+}
+
 app.use(checkAuth);
 
 // --- LOGIN ---
@@ -84,6 +92,58 @@ app.get('/api/logout', (req, res) => { req.session.destroy(); res.redirect('/log
 app.get('/api/usuario-logado', (req, res) => {
   if (req.session.usuario) res.json(req.session.usuario);
   else res.status(401).json({ erro: 'Não logado' });
+});
+
+// --- USUÁRIOS (admin) ---
+app.get('/api/usuarios', checkAdmin, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, nome, email, perfil, ativo, criado_em FROM public.usuarios ORDER BY nome ASC');
+    res.json(result.rows);
+  } catch (err) { res.status(500).json({ erro: err.message }); }
+});
+
+app.post('/api/usuarios', checkAdmin, async (req, res) => {
+  const { nome, email, senha, perfil } = req.body;
+  try {
+    const salt = await bcrypt.genSalt(10);
+    const hash = await bcrypt.hash(senha, salt);
+    const result = await pool.query(
+      `INSERT INTO public.usuarios (nome, email, senha_hash, perfil, ativo) VALUES ($1, $2, $3, $4, true) RETURNING id, nome, email, perfil, ativo`,
+      [nome, email, hash, perfil || 'comum']
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) { res.status(400).json({ erro: err.message }); }
+});
+
+app.put('/api/usuarios/:id', checkAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { nome, email, perfil, ativo } = req.body;
+  try {
+    const result = await pool.query(
+      `UPDATE public.usuarios SET nome=$1, email=$2, perfil=$3, ativo=$4 WHERE id=$5 RETURNING id, nome, email, perfil, ativo`,
+      [nome, email, perfil, ativo, id]
+    );
+    res.json(result.rows[0]);
+  } catch (err) { res.status(400).json({ erro: err.message }); }
+});
+
+app.put('/api/usuarios/:id/senha', checkAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { senha } = req.body;
+  try {
+    const salt = await bcrypt.genSalt(10);
+    const hash = await bcrypt.hash(senha, salt);
+    await pool.query('UPDATE public.usuarios SET senha_hash=$1 WHERE id=$2', [hash, id]);
+    res.json({ mensagem: 'Senha atualizada com sucesso!' });
+  } catch (err) { res.status(400).json({ erro: err.message }); }
+});
+
+app.delete('/api/usuarios/:id', checkAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await pool.query('DELETE FROM public.usuarios WHERE id=$1', [id]);
+    res.json({ mensagem: 'Usuário excluído' });
+  } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
 // --- CONTRATOS ---
@@ -148,7 +208,6 @@ app.get('/api/colaboradores', async (req, res) => {
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
-// NOVA ROTA COM FILTROS
 app.get('/api/colaboradores/relatorio', async (req, res) => {
   const { obra_id, mobilizacao, ativo } = req.query;
   try {
@@ -174,7 +233,6 @@ app.get('/api/colaboradores/relatorio', async (req, res) => {
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
-// EXPORTAR EXCEL (existente)
 app.get('/api/colaboradores/exportar', async (req, res) => {
   try {
     const query = `SELECT c.matricula AS "Matrícula", c.nome_completo AS "Nome Completo", c.cpf AS "CPF", c.funcao AS "Função", o.nome_obra AS "Obra Atual", c.telefone AS "Telefone", c.rg AS "RG", c.pis AS "PIS", c.cnh AS "CNH", c.ctps AS "CTPS", CASE WHEN c.nr10 = true THEN 'SIM' ELSE 'NÃO' END AS "NR10", CASE WHEN c.nr11 = true THEN 'SIM' ELSE 'NÃO' END AS "NR11", CASE WHEN c.nr12 = true THEN 'SIM' ELSE 'NÃO' END AS "NR12", CASE WHEN c.nr18 = true THEN 'SIM' ELSE 'NÃO' END AS "NR18", CASE WHEN c.nr35 = true THEN 'SIM' ELSE 'NÃO' END AS "NR35", CASE WHEN c.sep = true THEN 'SIM' ELSE 'NÃO' END AS "SEP", CASE WHEN c.ativo = true THEN 'ATIVO' ELSE 'INATIVO' END AS "Status" FROM public.colaboradores c LEFT JOIN public.obras o ON c.obra_id = o.id ORDER BY c.nome_completo ASC`;
@@ -189,7 +247,6 @@ app.get('/api/colaboradores/exportar', async (req, res) => {
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
-// POST COLABORADOR
 app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
   const c = req.body;
   let nome_foto = null;
@@ -210,9 +267,9 @@ app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-// ATUALIZAR COLABORADOR
 app.put('/api/colaboradores/:id', upload.single('foto'), async (req, res) => {
-  const { id } = req.params; const c = req.body;
+  const { id } = req.params;
+  const c = req.body;
   try {
     let nome_foto = c.url_foto;
     if (req.file) {
@@ -247,11 +304,14 @@ app.put('/api/colaboradores/transferir', async (req, res) => {
 });
 
 app.put('/api/colaboradores/:id/status', async (req, res) => {
-  const { id } = req.params; const { ativo } = req.body;
-  try { const result = await pool.query(`UPDATE public.colaboradores SET ativo = $1 WHERE id = $2 RETURNING *`, [ativo, id]); res.json(result.rows[0]); } catch (err) { res.status(400).json({ erro: err.message }); }
+  const { id } = req.params;
+  const { ativo } = req.body;
+  try {
+    const result = await pool.query(`UPDATE public.colaboradores SET ativo = $1 WHERE id = $2 RETURNING *`, [ativo, id]);
+    res.json(result.rows[0]);
+  } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-// --- IMPORTAR ---
 app.post('/api/colaboradores/importar', upload.single('planilha'), async (req, res) => {
   if (!req.file) return res.status(400).json({ erro: 'Nenhum arquivo enviado.' });
   try {
@@ -292,7 +352,7 @@ app.post('/api/colaboradores/importar', upload.single('planilha'), async (req, r
           await pool.query(`UPDATE public.colaboradores SET nome_completo = $1, matricula = $2, funcao = $3, rg = $4, pis = $5, cnh = $6, ctps = $7, data_nascimento = $8, rg_data_expedicao = $9 WHERE id = $10`, [nome, matricula, funcao, rg, pis, cnh, ctps, formatarDataExcel(dataNascRaw), formatarDataExcel(dataExpedicaoRaw), checkCpf.rows[0].id]);
           atualizados++;
         } else {
-          await pool.query(`INSERT INTO public.colaboradores (nome_completo, cpf, matricula, funcao, rg, pis, cnh, ctps, data_nascimento, rg_data_expedicao, ativo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)`, [nome, cpf, matricula, funcao, rg, pis, cnh, ctps, formatarDataExcel(dataNascRaw), formatarDataExpedicaoRaw]);
+          await pool.query(`INSERT INTO public.colaboradores (nome_completo, cpf, matricula, funcao, rg, pis, cnh, ctps, data_nascimento, rg_data_expedicao, ativo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)`, [nome, cpf, matricula, funcao, rg, pis, cnh, ctps, formatarDataExcel(dataNascRaw), formatarDataExcel(dataExpedicaoRaw)]);
           importados++;
         }
       } catch (err) { console.error('Erro:', err.message); erros++; }
