@@ -36,6 +36,7 @@
     .foto-mini { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
     .badge-ativo { background: #d4edda; color: #155724; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     .badge-inativo { background: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .badge-mobilizacao { background: #e2e3e5; color: #383d41; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; }
 
     .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(26, 43, 76, 0.8); overflow-y: auto; }
     .modal-content { background-color: var(--branco); margin: 2% auto; padding: 25px; border-radius: 8px; width: 90%; max-width: 900px; }
@@ -98,6 +99,7 @@
         <th>CPF</th>
         <th>Função</th>
         <th>Obra Atual</th>
+        <th>Mobilização</th>
         <th>Status</th>
         <th>Ações</th>
       </tr>
@@ -136,6 +138,15 @@
         <div class="form-group"><label>CNH:</label><input type="text" id="cnh"></div>
         <div class="form-group"><label>Título de Eleitor:</label><input type="text" id="titulo_eleitor"></div>
         <div class="form-group"><label>CTPS:</label><input type="text" id="ctps"></div>
+        <div class="form-group">
+          <label>Mobilização:</label>
+          <select id="mobilizacao">
+            <option value="Sem Obra">Sem Obra</option>
+            <option value="Mobilizado">Mobilizado</option>
+            <option value="Desmobilizado">Desmobilizado</option>
+            <option value="ADM">ADM</option>
+          </select>
+        </div>
         <div class="form-group full">
           <label>Obras Vinculadas (Segure Ctrl para selecionar várias):</label>
           <select id="obras_ids" multiple style="height: 80px;"></select>
@@ -217,6 +228,7 @@
     tbody.innerHTML = '';
     lista.forEach(c => {
       const statusBadge = c.ativo ? '<span class="badge-ativo">ATIVO</span>' : '<span class="badge-inativo">INATIVO</span>';
+      const mobBadge = c.mobilizacao ? `<span class="badge-mobilizacao">${c.mobilizacao}</span>` : '-';
       const fotoUrl = c.url_foto ? (c.url_foto.startsWith('http') ? c.url_foto : `/uploads/${c.url_foto}`) : 'https://via.placeholder.com/40';
       tbody.innerHTML += `
         <tr>
@@ -225,6 +237,7 @@
           <td>${c.cpf || '-'}</td>
           <td>${c.funcao || '-'}</td>
           <td style="font-size:12px;">${c.nomes_obras || 'Sem Obra'}</td>
+          <td>${mobBadge}</td>
           <td>${statusBadge}</td>
           <td>
             <button class="btn-acao btn-editar" onclick='abrirModalEdicao(${JSON.stringify(c)})'>Editar</button>
@@ -261,7 +274,7 @@
   function abrirModalEdicao(c) {
     document.getElementById('modalTitulo').innerText = 'Editar Colaborador';
     document.getElementById('colab_id').value = c.id;
-    const campos = ['matricula','nome_completo','cpf','funcao','naturalidade','estado_civil','escolaridade','endereco','telefone','rg','pis','cnh','titulo_eleitor','ctps','nome_pai','nome_mae','cor','cabelo','olhos','altura','peso','sinais','ctps_serie','ctps_uf','ctps_rural_numero','ctps_rural_serie','rg_uf','titulo_secao','titulo_zona','banco_depositario','agencia_banco','endereco_agencia','nome_conjuge','filhos_brasileiros','quantidade_filhos','cert_militar_serie','cert_militar_categoria','cert_militar_decreto','naturalizado','beneficiarios','observacoes_gerais','url_foto'];
+    const campos = ['matricula','nome_completo','cpf','funcao','naturalidade','estado_civil','escolaridade','endereco','telefone','rg','pis','cnh','titulo_eleitor','ctps','nome_pai','nome_mae','cor','cabelo','olhos','altura','peso','sinais','ctps_serie','ctps_uf','ctps_rural_numero','ctps_rural_serie','rg_uf','titulo_secao','titulo_zona','banco_depositario','agencia_banco','endereco_agencia','nome_conjuge','filhos_brasileiros','quantidade_filhos','cert_militar_serie','cert_militar_categoria','cert_militar_decreto','naturalizado','beneficiarios','observacoes_gerais','url_foto','mobilizacao'];
     campos.forEach(campo => {
       if (document.getElementById(campo)) document.getElementById(campo).value = c[campo] || '';
     });
@@ -284,7 +297,7 @@
     const id = document.getElementById('colab_id').value;
     const formData = new FormData();
 
-    const camposTexto = ['matricula','nome_completo','cpf','funcao','data_nascimento','naturalidade','estado_civil','escolaridade','endereco','telefone','rg','pis','cnh','titulo_eleitor','ctps','nr10','nr11','nr12','nr18','nr35','sep','url_foto','nome_pai','nome_mae','cor','cabelo','olhos','altura','peso','sinais','ctps_serie','ctps_uf','ctps_rural_numero','ctps_rural_serie','rg_data_expedicao','rg_uf','titulo_secao','titulo_zona','banco_depositario','agencia_banco','endereco_agencia','nome_conjuge','filhos_brasileiros','quantidade_filhos','cert_militar_serie','cert_militar_categoria','cert_militar_decreto','naturalizado','data_chegada_brasil','beneficiarios','observacoes_gerais'];
+    const camposTexto = ['matricula','nome_completo','cpf','funcao','data_nascimento','naturalidade','estado_civil','escolaridade','endereco','telefone','rg','pis','cnh','titulo_eleitor','ctps','nr10','nr11','nr12','nr18','nr35','sep','url_foto','nome_pai','nome_mae','cor','cabelo','olhos','altura','peso','sinais','ctps_serie','ctps_uf','ctps_rural_numero','ctps_rural_serie','rg_data_expedicao','rg_uf','titulo_secao','titulo_zona','banco_depositario','agencia_banco','endereco_agencia','nome_conjuge','filhos_brasileiros','quantidade_filhos','cert_militar_serie','cert_militar_categoria','cert_militar_decreto','naturalizado','data_chegada_brasil','beneficiarios','observacoes_gerais','mobilizacao'];
     camposTexto.forEach(campo => { formData.append(campo, document.getElementById(campo).value); });
 
     const obrasSelect = document.getElementById('obras_ids');

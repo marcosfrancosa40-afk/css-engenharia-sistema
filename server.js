@@ -160,24 +160,18 @@ async function uploadArquivoSupabase(buffer, nomeOriginal, pasta) {
   return urlData.publicUrl;
 }
 
-// --- COLABORADORES (compatível com nomes antigos e novos) ---
+// --- COLABORADORES ---
 app.get('/api/colaboradores', async (req, res) => {
   try {
     const query = `
-      SELECT c.id,
-             COALESCE(c.nome_completo, c.complete_nome) AS nome_completo,
-             COALESCE(c.matricula, c.registration) AS matricula,
-             c.cpf, c.funcao,
-             COALESCE(c.url_foto, c.photo_url) AS url_foto,
-             COALESCE(c.ativo, c.active) AS ativo,
-             c.*,
+      SELECT c.*,
              COALESCE(string_agg(o.nome_obra, ', '), 'Sem Obra') AS nomes_obras,
              MAX(CASE WHEN co.principal = true THEN o.id END) AS obra_principal_id
       FROM public.colaboradores c
       LEFT JOIN public.colaboradores_obras co ON c.id = co.colaborador_id
       LEFT JOIN public.obras o ON co.obra_id = o.id
       GROUP BY c.id
-      ORDER BY COALESCE(c.nome_completo, c.complete_nome) ASC
+      ORDER BY c.nome_completo ASC
     `;
     const result = await pool.query(query);
     res.json(result.rows);
@@ -186,26 +180,36 @@ app.get('/api/colaboradores', async (req, res) => {
 
 // --- RELATÓRIO COM FILTROS ---
 app.get('/api/colaboradores/relatorio', async (req, res) => {
-  const { obra_id, ativo } = req.query;
+  const { obra_id, mobilizacao, ativo } = req.query;
   try {
-    let where = []; let params = []; let i = 1;
-    if (obra_id) { where.push(`o.id = $${i++}`); params.push(obra_id); }
-    if (ativo === 'true' || ativo === 'false') { where.push(`COALESCE(c.ativo, c.active) = $${i++}`); params.push(ativo === 'true'); }
+    let where = [];
+    let params = [];
+    let i = 1;
+
+    if (obra_id) {
+      where.push(`o.id = $${i++}`);
+      params.push(obra_id);
+    }
+    if (mobilizacao) {
+      where.push(`c.mobilizacao ILIKE $${i++}`);
+      params.push(`%${mobilizacao}%`);
+    }
+    if (ativo === 'true' || ativo === 'false') {
+      where.push(`c.ativo = $${i++}`);
+      params.push(ativo === 'true');
+    }
+
     const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
     const query = `
-      SELECT c.id,
-             COALESCE(c.nome_completo, c.complete_nome) AS nome_completo,
-             COALESCE(c.matricula, c.registration) AS matricula,
-             c.cpf, c.funcao,
-             COALESCE(c.url_foto, c.photo_url) AS url_foto,
-             COALESCE(c.ativo, c.active) AS ativo,
+      SELECT c.id, c.nome_completo, c.matricula, c.cpf, c.funcao,
+             c.url_foto, c.ativo, c.mobilizacao,
              COALESCE(string_agg(o.nome_obra, ', '), 'Sem Obra') AS nomes_obras
       FROM public.colaboradores c
       LEFT JOIN public.colaboradores_obras co ON c.id = co.colaborador_id
       LEFT JOIN public.obras o ON co.obra_id = o.id
       ${whereSql}
       GROUP BY c.id
-      ORDER BY COALESCE(c.nome_completo, c.complete_nome) ASC
+      ORDER BY c.nome_completo ASC
     `;
     const result = await pool.query(query, params);
     res.json(result.rows);
@@ -216,12 +220,11 @@ app.get('/api/colaboradores/relatorio', async (req, res) => {
 app.get('/api/colaboradores/exportar', async (req, res) => {
   try {
     const query = `
-      SELECT COALESCE(c.matricula, c.registration) AS "Matrícula",
-             COALESCE(c.nome_completo, c.complete_nome) AS "Nome Completo",
-             c.cpf AS "CPF", c.funcao AS "Função",
-             COALESCE(c.ativo, c.active) AS "Status"
+      SELECT c.matricula AS "Matrícula", c.nome_completo AS "Nome Completo", c.cpf AS "CPF",
+             c.funcao AS "Função", c.mobilizacao AS "Mobilização",
+             CASE WHEN c.ativo = true THEN 'ATIVO' ELSE 'INATIVO' END AS "Status"
       FROM public.colaboradores c
-      ORDER BY COALESCE(c.nome_completo, c.complete_nome) ASC
+      ORDER BY c.nome_completo ASC
     `;
     const result = await pool.query(query);
     const worksheet = xlsx.utils.json_to_sheet(result.rows);
@@ -234,14 +237,14 @@ app.get('/api/colaboradores/exportar', async (req, res) => {
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
-// --- POST COLABORADOR ---
+// --- POST COLABORADOR (com mobilizacao) ---
 app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
   const c = req.body;
   let nome_foto = null;
   try {
     if (req.file) nome_foto = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'colaboradores');
-    const query = `INSERT INTO public.colaboradores (matricula, nome_completo, cpf, funcao, data_nascimento, naturalidade, estado_civil, escolaridade, endereco, telefone, rg, pis, cnh, titulo_eleitor, ctps, nr10, nr11, nr12, nr18, nr35, sep, url_foto, ativo, nome_pai, nome_mae, cor, cabelo, olhos, altura, peso, sinais, ctps_serie, ctps_uf, ctps_rural_numero, ctps_rural_serie, rg_data_expedicao, rg_uf, titulo_secao, titulo_zona, banco_depositario, agencia_banco, endereco_agencia, nome_conjuge, filhos_brasileiros, quantidade_filhos, cert_militar_serie, cert_militar_categoria, cert_militar_decreto, naturalizado, data_chegada_brasil, beneficiarios, observacoes_gerais) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52) RETURNING *`;
-    const values = [c.matricula, c.nome_completo, c.cpf, c.funcao, c.data_nascimento || null, c.naturalidade, c.estado_civil, c.escolaridade, c.endereco, c.telefone, c.rg, c.pis, c.cnh, c.titulo_eleitor, c.ctps, c.nr10 === 'true', c.nr11 === 'true', c.nr12 === 'true', c.nr18 === 'true', c.nr35 === 'true', c.sep === 'true', nome_foto, c.ativo !== 'false', c.nome_pai, c.nome_mae, c.cor, c.cabelo, c.olhos, c.altura, c.peso, c.sinais, c.ctps_serie, c.ctps_uf, c.ctps_rural_numero, c.ctps_rural_serie, c.rg_data_expedicao || null, c.rg_uf, c.titulo_secao, c.titulo_zona, c.banco_depositario, c.agencia_banco, c.endereco_agencia, c.nome_conjuge, c.filhos_brasileiros, c.quantidade_filhos || null, c.cert_militar_serie, c.cert_militar_categoria, c.cert_militar_decreto, c.naturalizado, c.data_chegada_brasil || null, c.beneficiarios, c.observacoes_gerais];
+    const query = `INSERT INTO public.colaboradores (matricula, nome_completo, cpf, funcao, data_nascimento, naturalidade, estado_civil, escolaridade, endereco, telefone, rg, pis, cnh, titulo_eleitor, ctps, nr10, nr11, nr12, nr18, nr35, sep, url_foto, ativo, nome_pai, nome_mae, cor, cabelo, olhos, altura, peso, sinais, ctps_serie, ctps_uf, ctps_rural_numero, ctps_rural_serie, rg_data_expedicao, rg_uf, titulo_secao, titulo_zona, banco_depositario, agencia_banco, endereco_agencia, nome_conjuge, filhos_brasileiros, quantidade_filhos, cert_militar_serie, cert_militar_categoria, cert_militar_decreto, naturalizado, data_chegada_brasil, beneficiarios, observacoes_gerais, mobilizacao) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53) RETURNING *`;
+    const values = [c.matricula, c.nome_completo, c.cpf, c.funcao, c.data_nascimento || null, c.naturalidade, c.estado_civil, c.escolaridade, c.endereco, c.telefone, c.rg, c.pis, c.cnh, c.titulo_eleitor, c.ctps, c.nr10 === 'true', c.nr11 === 'true', c.nr12 === 'true', c.nr18 === 'true', c.nr35 === 'true', c.sep === 'true', nome_foto, c.ativo !== 'false', c.nome_pai, c.nome_mae, c.cor, c.cabelo, c.olhos, c.altura, c.peso, c.sinais, c.ctps_serie, c.ctps_uf, c.ctps_rural_numero, c.ctps_rural_serie, c.rg_data_expedicao || null, c.rg_uf, c.titulo_secao, c.titulo_zona, c.banco_depositario, c.agencia_banco, c.endereco_agencia, c.nome_conjuge, c.filhos_brasileiros, c.quantidade_filhos || null, c.cert_militar_serie, c.cert_militar_categoria, c.cert_militar_decreto, c.naturalizado, c.data_chegada_brasil || null, c.beneficiarios, c.observacoes_gerais, c.mobilizacao || 'Sem Obra'];
     const result = await pool.query(query, values);
     if (c.obras_ids) {
       const obrasArray = JSON.parse(c.obras_ids);
@@ -253,7 +256,7 @@ app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-// --- TRANSFERIR (importante vir antes de /:id) ---
+// --- TRANSFERIR (antes da rota :id) ---
 app.put('/api/colaboradores/transferir', async (req, res) => {
   const { colaboradores_ids, nova_obra_id } = req.body;
   if (!colaboradores_ids || colaboradores_ids.length === 0) return res.status(400).json({ erro: 'Nenhum colaborador selecionado.' });
@@ -267,15 +270,15 @@ app.put('/api/colaboradores/transferir', async (req, res) => {
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-// --- PUT COLABORADOR (agora com regex numérica para não capturar "transferir") ---
-app.put('/api/colaboradores/:id(\\d+)', upload.single('foto'), async (req, res) => {
+// --- PUT COLABORADOR (com mobilizacao) ---
+app.put('/api/colaboradores/:id', upload.single('foto'), async (req, res) => {
   const { id } = req.params; const c = req.body;
   try {
     let nome_foto = c.url_foto;
     if (req.file) nome_foto = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'colaboradores');
-    const query = `UPDATE public.colaboradores SET matricula=$1, nome_completo=$2, cpf=$3, funcao=$4, data_nascimento=$5, naturalidade=$6, estado_civil=$7, escolaridade=$8, endereco=$9, telefone=$10, rg=$11, pis=$12, cnh=$13, titulo_eleitor=$14, ctps=$15, nr10=$16, nr11=$17, nr12=$18, nr18=$19, nr35=$20, sep=$21, url_foto=$22, ativo=$23, nome_pai=$24, nome_mae=$25, cor=$26, cabelo=$27, olhos=$28, altura=$29, peso=$30, sinais=$31, ctps_serie=$32, ctps_uf=$33, ctps_rural_numero=$34, ctps_rural_serie=$35, rg_data_expedicao=$36, rg_uf=$37, titulo_secao=$38, titulo_zona=$39, banco_depositario=$40, agencia_banco=$41, endereco_agencia=$42, nome_conjuge=$43, filhos_brasileiros=$44, quantidade_filhos=$45, cert_militar_serie=$46, cert_militar_categoria=$47, cert_militar_decreto=$48, naturalizado=$49, data_chegada_brasil=$50, beneficiarios=$51, observacoes_gerais=$52 WHERE id=$53 RETURNING *`;
+    const query = `UPDATE public.colaboradores SET matricula=$1, nome_completo=$2, cpf=$3, funcao=$4, data_nascimento=$5, naturalidade=$6, estado_civil=$7, escolaridade=$8, endereco=$9, telefone=$10, rg=$11, pis=$12, cnh=$13, titulo_eleitor=$14, ctps=$15, nr10=$16, nr11=$17, nr12=$18, nr18=$19, nr35=$20, sep=$21, url_foto=$22, ativo=$23, nome_pai=$24, nome_mae=$25, cor=$26, cabelo=$27, olhos=$28, altura=$29, peso=$30, sinais=$31, ctps_serie=$32, ctps_uf=$33, ctps_rural_numero=$34, ctps_rural_serie=$35, rg_data_expedicao=$36, rg_uf=$37, titulo_secao=$38, titulo_zona=$39, banco_depositario=$40, agencia_banco=$41, endereco_agencia=$42, nome_conjuge=$43, filhos_brasileiros=$44, quantidade_filhos=$45, cert_militar_serie=$46, cert_militar_categoria=$47, cert_militar_decreto=$48, naturalizado=$49, data_chegada_brasil=$50, beneficiarios=$51, observacoes_gerais=$52, mobilizacao=$53 WHERE id=$54 RETURNING *`;
     const ativoBooleano = (String(c.ativo) === 'true' || c.ativo === true);
-    const values = [c.matricula, c.nome_completo, c.cpf, c.funcao, c.data_nascimento || null, c.naturalidade, c.estado_civil, c.escolaridade, c.endereco, c.telefone, c.rg, c.pis, c.cnh, c.titulo_eleitor, c.ctps, c.nr10 === 'true' || c.nr10 === true, c.nr11 === 'true' || c.nr11 === true, c.nr12 === 'true' || c.nr12 === true, c.nr18 === 'true' || c.nr18 === true, c.nr35 === 'true' || c.nr35 === true, c.sep === 'true' || c.sep === true, nome_foto, ativoBooleano, c.nome_pai, c.nome_mae, c.cor, c.cabelo, c.olhos, c.altura, c.peso, c.sinais, c.ctps_serie, c.ctps_uf, c.ctps_rural_numero, c.ctps_rural_serie, c.rg_data_expedicao || null, c.rg_uf, c.titulo_secao, c.titulo_zona, c.banco_depositario, c.agencia_banco, c.endereco_agencia, c.nome_conjuge, c.filhos_brasileiros, c.quantidade_filhos || null, c.cert_militar_serie, c.cert_militar_categoria, c.cert_militar_decreto, c.naturalizado, c.data_chegada_brasil || null, c.beneficiarios, c.observacoes_gerais, id];
+    const values = [c.matricula, c.nome_completo, c.cpf, c.funcao, c.data_nascimento || null, c.naturalidade, c.estado_civil, c.escolaridade, c.endereco, c.telefone, c.rg, c.pis, c.cnh, c.titulo_eleitor, c.ctps, c.nr10 === 'true' || c.nr10 === true, c.nr11 === 'true' || c.nr11 === true, c.nr12 === 'true' || c.nr12 === true, c.nr18 === 'true' || c.nr18 === true, c.nr35 === 'true' || c.nr35 === true, c.sep === 'true' || c.sep === true, nome_foto, ativoBooleano, c.nome_pai, c.nome_mae, c.cor, c.cabelo, c.olhos, c.altura, c.peso, c.sinais, c.ctps_serie, c.ctps_uf, c.ctps_rural_numero, c.ctps_rural_serie, c.rg_data_expedicao || null, c.rg_uf, c.titulo_secao, c.titulo_zona, c.banco_depositario, c.agencia_banco, c.endereco_agencia, c.nome_conjuge, c.filhos_brasileiros, c.quantidade_filhos || null, c.cert_militar_serie, c.cert_militar_categoria, c.cert_militar_decreto, c.naturalizado, c.data_chegada_brasil || null, c.beneficiarios, c.observacoes_gerais, c.mobilizacao || 'Sem Obra', id];
     const result = await pool.query(query, values);
     if (c.obras_ids) {
       const obrasArray = JSON.parse(c.obras_ids);
@@ -325,7 +328,7 @@ app.post('/api/colaboradores/importar', upload.single('planilha'), async (req, r
           await pool.query(`UPDATE public.colaboradores SET nome_completo = $1, matricula = $2, funcao = $3, rg = $4, pis = $5, cnh = $6, ctps = $7, data_nascimento = $8, rg_data_expedicao = $9 WHERE id = $10`, [nome, matricula, funcao, rg, pis, cnh, ctps, formatarDataExcel(dataNascRaw), formatarDataExcel(dataExpedicaoRaw), checkCpf.rows[0].id]);
           atualizados++;
         } else {
-          await pool.query(`INSERT INTO public.colaboradores (nome_completo, cpf, matricula, funcao, rg, pis, cnh, ctps, data_nascimento, rg_data_expedicao, ativo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)`, [nome, cpf, matricula, funcao, rg, pis, cnh, ctps, formatarDataExcel(dataNascRaw), formatarDataExcel(dataExpedicaoRaw)]);
+          await pool.query(`INSERT INTO public.colaboradores (nome_completo, cpf, matricula, funcao, rg, pis, cnh, ctps, data_nascimento, rg_data_expedicao, ativo, mobilizacao) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true, 'Sem Obra')`, [nome, cpf, matricula, funcao, rg, pis, cnh, ctps, formatarDataExcel(dataNascRaw), formatarDataExcel(dataExpedicaoRaw)]);
           importados++;
         }
       } catch (err) { console.error('Erro:', err.message); erros++; }

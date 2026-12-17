@@ -86,7 +86,7 @@
     let selecionados = new Set(); // Guarda os IDs dos colaboradores marcados
 
     async function carregarObras() {
-        const res = await fetch('/api/obras');
+        const res = await fetch('/api/obras', { credentials: 'same-origin' });
         const obras = await res.json();
         const select = document.getElementById('nova_obra_id');
         select.innerHTML = '<option value="">Sem obra / Mobilização</option>';
@@ -98,7 +98,7 @@
     }
 
     async function carregarColaboradores() {
-        const res = await fetch('/api/colaboradores');
+        const res = await fetch('/api/colaboradores', { credentials: 'same-origin' });
         todosColaboradores = await res.json();
         aplicarFiltroPesquisa();
     }
@@ -192,13 +192,14 @@
 
         try {
             const response = await fetch('/api/colaboradores/transferir', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    colaboradores_ids: idsSelecionados, 
-                    nova_obra_id: novaObraId ? parseInt(novaObraId) : null 
-                })
-            });
+  method: 'PUT',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    colaboradores_ids: idsSelecionados,
+    nova_obra_id: novaObraId ? parseInt(novaObraId) : null
+  }),
+  credentials: 'same-origin'
+});
 
             if (response.ok) {
                 alert('Transferência realizada com sucesso!');
