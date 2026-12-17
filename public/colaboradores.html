@@ -30,6 +30,11 @@
     .btn-importar { background-color: var(--amarelo-css); color: #000; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 14px; }
     .btn-exportar { background-color: var(--azul-escuro); color: var(--branco); padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 14px; text-decoration: none; }
 
+    .filtros { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; align-items: flex-end; }
+    .filtros .campo { display: flex; flex-direction: column; }
+    .filtros label { font-size: 13px; font-weight: 600; margin-bottom: 5px; color: #444; }
+    .filtros select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; min-width: 180px; }
+
     table { width: 100%; background: var(--branco); border-collapse: collapse; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
     th, td { border-bottom: 1px solid #eee; padding: 12px; text-align: left; font-size: 14px; }
     th { background-color: #f9f9f9; color: #555; font-weight: 600; }
@@ -88,6 +93,33 @@
       <input type="file" id="planilhaInput" accept=".xlsx, .xls" style="display: none;" onchange="importarPlanilha(event)">
       <button class="btn-importar" onclick="document.getElementById('planilhaInput').click()">📥 Importar Excel</button>
       <a href="/api/colaboradores/exportar" class="btn-exportar">📤 Exportar Excel</a>
+    </div>
+  </div>
+
+  <div class="filtros">
+    <div class="campo">
+      <label>Obra:</label>
+      <select id="filtroObra" onchange="filtrarTabela()">
+        <option value="">Todas</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label>Mobilização:</label>
+      <select id="filtroMobilizacao" onchange="filtrarTabela()">
+        <option value="">Todas</option>
+        <option value="Mobilizado">Mobilizado</option>
+        <option value="Sem Obra">Sem Obra</option>
+        <option value="Desmobilizado">Desmobilizado</option>
+        <option value="ADM">ADM</option>
+      </select>
+    </div>
+    <div class="campo">
+      <label>Status:</label>
+      <select id="filtroStatus" onchange="filtrarTabela()">
+        <option value="">Todos</option>
+        <option value="true">Ativo</option>
+        <option value="false">Inativo</option>
+      </select>
     </div>
   </div>
 
@@ -205,11 +237,15 @@
 
   async function carregarObras() {
     try {
-      const res = await fetch('/api/obras');
+      const res = await fetch('/api/obras', { credentials: 'same-origin' });
       const obras = await res.json();
       const select = document.getElementById('obras_ids');
       select.innerHTML = '';
       obras.forEach(o => { select.innerHTML += `<option value="${o.id}">${o.codigo_obra} - ${o.nome_obra}</option>`; });
+
+      const selFiltro = document.getElementById('filtroObra');
+      selFiltro.innerHTML = '<option value="">Todas</option>';
+      obras.forEach(o => { selFiltro.innerHTML += `<option value="${o.id}">${o.codigo_obra} - ${o.nome_obra}</option>`; });
     } catch (e) { console.error(e); }
   }
 
@@ -217,7 +253,7 @@
 
   async function carregarColaboradores() {
     try {
-      const res = await fetch('/api/colaboradores');
+      const res = await fetch('/api/colaboradores', { credentials: 'same-origin' });
       todosColaboradores = await res.json();
       renderizarTabela(todosColaboradores);
     } catch (e) { console.error(e); }
@@ -253,11 +289,19 @@
 
   function filtrarTabela() {
     const termo = document.getElementById('busca').value.toLowerCase();
-    const filtrados = todosColaboradores.filter(c =>
-      (c.nome_completo && c.nome_completo.toLowerCase().includes(termo)) ||
-      (c.cpf && c.cpf.includes(termo)) ||
-      (c.funcao && c.funcao.toLowerCase().includes(termo))
-    );
+    const obraId = document.getElementById('filtroObra').value;
+    const mobilizacao = document.getElementById('filtroMobilizacao').value;
+    const status = document.getElementById('filtroStatus').value;
+
+    const filtrados = todosColaboradores.filter(c => {
+      const nomeOk = !termo || (c.nome_completo && c.nome_completo.toLowerCase().includes(termo))
+        || (c.cpf && c.cpf.includes(termo))
+        || (c.funcao && c.funcao.toLowerCase().includes(termo));
+      const obraOk = !obraId || String(c.obra_principal_id) === String(obraId);
+      const mobOk = !mobilizacao || (c.mobilizacao || '') === mobilizacao;
+      const statusOk = !status || String(c.ativo) === status;
+      return nomeOk && obraOk && mobOk && statusOk;
+    });
     renderizarTabela(filtrados);
   }
 
@@ -360,6 +404,7 @@
   }
 
   carregarUsuarioLogado();
+  carregarObras();
   carregarColaboradores();
 </script>
 </body>
