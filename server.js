@@ -29,7 +29,6 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 // --- SESSÃO ---
 app.set('trust proxy', 1);
 const isLocalHost = process.env.NODE_ENV !== 'production';
-
 app.use(session({
   secret: 'css_engenharia_segredo_super_seguro',
   resave: false,
@@ -45,12 +44,8 @@ app.use(session({
 
 app.use(express.static('public'));
 
-// --- MULTER EM MEMÓRIA ---
 const storage = multer.memoryStorage();
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 } // 10 MB
-});
+const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
 
 // --- AUTH ---
 function checkAuth(req, res, next) {
@@ -61,14 +56,12 @@ function checkAuth(req, res, next) {
   }
   next();
 }
-
 function checkAdmin(req, res, next) {
   if (!req.session.usuario || req.session.usuario.perfil !== 'admin') {
     return res.status(403).json({ erro: 'Acesso restrito ao administrador' });
   }
   next();
 }
-
 app.use(checkAuth);
 
 // --- LOGIN ---
@@ -80,56 +73,35 @@ app.post('/api/login', async (req, res) => {
     const usuario = result.rows[0];
     const senhaCorreta = await bcrypt.compare(senha, usuario.senha_hash);
     if (!senhaCorreta) return res.status(401).json({ erro: 'E-mail ou senha inválidos' });
-
     req.session.usuario = { id: usuario.id, nome: usuario.nome, perfil: usuario.perfil };
     res.json({ mensagem: 'Login realizado com sucesso!', nome: usuario.nome });
-  } catch (err) {
-    res.status(500).json({ erro: err.message });
-  }
+  } catch (err) { res.status(500).json({ erro: err.message }); }
 });
-
 app.get('/api/logout', (req, res) => { req.session.destroy(); res.redirect('/login.html'); });
-app.get('/api/usuario-logado', (req, res) => {
-  if (req.session.usuario) res.json(req.session.usuario);
-  else res.status(401).json({ erro: 'Não logado' });
-});
+app.get('/api/usuario-logado', (req, res) => { if (req.session.usuario) res.json(req.session.usuario); else res.status(401).json({ erro: 'Não logado' }); });
 
 // --- USUÁRIOS (admin) ---
 app.get('/api/usuarios', checkAdmin, async (req, res) => {
-  try {
-    const result = await pool.query('SELECT id, nome, email, perfil, ativo, criado_em FROM public.usuarios ORDER BY nome ASC');
-    res.json(result.rows);
-  } catch (err) { res.status(500).json({ erro: err.message }); }
+  try { const result = await pool.query('SELECT id, nome, email, perfil, ativo, criado_em FROM public.usuarios ORDER BY nome ASC'); res.json(result.rows); } catch (err) { res.status(500).json({ erro: err.message }); }
 });
-
 app.post('/api/usuarios', checkAdmin, async (req, res) => {
   const { nome, email, senha, perfil } = req.body;
   try {
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(senha, salt);
-    const result = await pool.query(
-      `INSERT INTO public.usuarios (nome, email, senha_hash, perfil, ativo) VALUES ($1, $2, $3, $4, true) RETURNING id, nome, email, perfil, ativo`,
-      [nome, email, hash, perfil || 'comum']
-    );
+    const result = await pool.query(`INSERT INTO public.usuarios (nome, email, senha_hash, perfil, ativo) VALUES ($1, $2, $3, $4, true) RETURNING id, nome, email, perfil, ativo`, [nome, email, hash, perfil || 'comum']);
     res.status(201).json(result.rows[0]);
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
-
 app.put('/api/usuarios/:id', checkAdmin, async (req, res) => {
-  const { id } = req.params;
-  const { nome, email, perfil, ativo } = req.body;
+  const { id } = req.params; const { nome, email, perfil, ativo } = req.body;
   try {
-    const result = await pool.query(
-      `UPDATE public.usuarios SET nome=$1, email=$2, perfil=$3, ativo=$4 WHERE id=$5 RETURNING id, nome, email, perfil, ativo`,
-      [nome, email, perfil, ativo, id]
-    );
+    const result = await pool.query(`UPDATE public.usuarios SET nome=$1, email=$2, perfil=$3, ativo=$4 WHERE id=$5 RETURNING id, nome, email, perfil, ativo`, [nome, email, perfil, ativo, id]);
     res.json(result.rows[0]);
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
-
 app.put('/api/usuarios/:id/senha', checkAdmin, async (req, res) => {
-  const { id } = req.params;
-  const { senha } = req.body;
+  const { id } = req.params; const { senha } = req.body;
   try {
     const salt = await bcrypt.genSalt(10);
     const hash = await bcrypt.hash(senha, salt);
@@ -137,13 +109,9 @@ app.put('/api/usuarios/:id/senha', checkAdmin, async (req, res) => {
     res.json({ mensagem: 'Senha atualizada com sucesso!' });
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
-
 app.delete('/api/usuarios/:id', checkAdmin, async (req, res) => {
   const { id } = req.params;
-  try {
-    await pool.query('DELETE FROM public.usuarios WHERE id=$1', [id]);
-    res.json({ mensagem: 'Usuário excluído' });
-  } catch (err) { res.status(400).json({ erro: err.message }); }
+  try { await pool.query('DELETE FROM public.usuarios WHERE id=$1', [id]); res.json({ mensagem: 'Usuário excluído' }); } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
 // --- CONTRATOS ---
@@ -179,63 +147,82 @@ app.post('/api/obras', async (req, res) => {
 // --- HELPER UPLOAD SUPABASE ---
 function getContentType(nomeArquivo) {
   const ext = nomeArquivo.split('.').pop().toLowerCase();
-  const mapa = {
-    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf'
-  };
+  const mapa = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf' };
   return mapa[ext] || 'application/octet-stream';
 }
-
 async function uploadArquivoSupabase(buffer, nomeOriginal, pasta) {
   const ext = nomeOriginal.split('.').pop();
   const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${ext}`;
   const filePath = `${pasta}/${fileName}`;
-
-  const { error } = await supabase.storage
-    .from('arquivos_css')
-    .upload(filePath, buffer, { contentType: getContentType(nomeOriginal), upsert: false });
-
+  const { error } = await supabase.storage.from('arquivos_css').upload(filePath, buffer, { contentType: getContentType(nomeOriginal), upsert: false });
   if (error) throw error;
-
   const { data: urlData } = supabase.storage.from('arquivos_css').getPublicUrl(filePath);
   return urlData.publicUrl;
 }
 
-// --- COLABORADORES ---
+// --- COLABORADORES (compatível com nomes antigos e novos) ---
 app.get('/api/colaboradores', async (req, res) => {
   try {
-    const query = `SELECT c.*, COALESCE(string_agg(o.nome_obra, ', '), 'Sem Obra') as nomes_obras, MAX(CASE WHEN co.principal = true THEN o.id END) as obra_principal_id FROM public.colaboradores c LEFT JOIN public.colaboradores_obras co ON c.id = co.colaborador_id LEFT JOIN public.obras o ON co.obra_id = o.id GROUP BY c.id ORDER BY c.nome_completo ASC`;
-    const result = await pool.query(query); res.json(result.rows);
+    const query = `
+      SELECT c.id,
+             COALESCE(c.nome_completo, c.complete_nome) AS nome_completo,
+             COALESCE(c.matricula, c.registration) AS matricula,
+             c.cpf, c.funcao,
+             COALESCE(c.url_foto, c.photo_url) AS url_foto,
+             COALESCE(c.ativo, c.active) AS ativo,
+             c.*,
+             COALESCE(string_agg(o.nome_obra, ', '), 'Sem Obra') AS nomes_obras,
+             MAX(CASE WHEN co.principal = true THEN o.id END) AS obra_principal_id
+      FROM public.colaboradores c
+      LEFT JOIN public.colaboradores_obras co ON c.id = co.colaborador_id
+      LEFT JOIN public.obras o ON co.obra_id = o.id
+      GROUP BY c.id
+      ORDER BY COALESCE(c.nome_completo, c.complete_nome) ASC
+    `;
+    const result = await pool.query(query);
+    res.json(result.rows);
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
+// --- RELATÓRIO COM FILTROS ---
 app.get('/api/colaboradores/relatorio', async (req, res) => {
-  const { obra_id, mobilizacao, ativo } = req.query;
+  const { obra_id, ativo } = req.query;
   try {
-    let where = [];
-    let params = [];
-    let i = 1;
+    let where = []; let params = []; let i = 1;
     if (obra_id) { where.push(`o.id = $${i++}`); params.push(obra_id); }
-    if (mobilizacao) { where.push(`c.mobilizacao ILIKE $${i++}`); params.push(`%${mobilizacao}%`); }
-    if (ativo === 'true' || ativo === 'false') { where.push(`c.ativo = $${i++}`); params.push(ativo === 'true'); }
-
+    if (ativo === 'true' || ativo === 'false') { where.push(`COALESCE(c.ativo, c.active) = $${i++}`); params.push(ativo === 'true'); }
     const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : '';
     const query = `
-      SELECT c.*, COALESCE(string_agg(o.nome_obra, ', '), 'Sem Obra') as nomes_obras
+      SELECT c.id,
+             COALESCE(c.nome_completo, c.complete_nome) AS nome_completo,
+             COALESCE(c.matricula, c.registration) AS matricula,
+             c.cpf, c.funcao,
+             COALESCE(c.url_foto, c.photo_url) AS url_foto,
+             COALESCE(c.ativo, c.active) AS ativo,
+             COALESCE(string_agg(o.nome_obra, ', '), 'Sem Obra') AS nomes_obras
       FROM public.colaboradores c
       LEFT JOIN public.colaboradores_obras co ON c.id = co.colaborador_id
       LEFT JOIN public.obras o ON co.obra_id = o.id
       ${whereSql}
       GROUP BY c.id
-      ORDER BY c.nome_completo ASC
+      ORDER BY COALESCE(c.nome_completo, c.complete_nome) ASC
     `;
     const result = await pool.query(query, params);
     res.json(result.rows);
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
+// --- EXPORTAR ---
 app.get('/api/colaboradores/exportar', async (req, res) => {
   try {
-    const query = `SELECT c.matricula AS "Matrícula", c.nome_completo AS "Nome Completo", c.cpf AS "CPF", c.funcao AS "Função", o.nome_obra AS "Obra Atual", c.telefone AS "Telefone", c.rg AS "RG", c.pis AS "PIS", c.cnh AS "CNH", c.ctps AS "CTPS", CASE WHEN c.nr10 = true THEN 'SIM' ELSE 'NÃO' END AS "NR10", CASE WHEN c.nr11 = true THEN 'SIM' ELSE 'NÃO' END AS "NR11", CASE WHEN c.nr12 = true THEN 'SIM' ELSE 'NÃO' END AS "NR12", CASE WHEN c.nr18 = true THEN 'SIM' ELSE 'NÃO' END AS "NR18", CASE WHEN c.nr35 = true THEN 'SIM' ELSE 'NÃO' END AS "NR35", CASE WHEN c.sep = true THEN 'SIM' ELSE 'NÃO' END AS "SEP", CASE WHEN c.ativo = true THEN 'ATIVO' ELSE 'INATIVO' END AS "Status" FROM public.colaboradores c LEFT JOIN public.obras o ON c.obra_id = o.id ORDER BY c.nome_completo ASC`;
+    const query = `
+      SELECT COALESCE(c.matricula, c.registration) AS "Matrícula",
+             COALESCE(c.nome_completo, c.complete_nome) AS "Nome Completo",
+             c.cpf AS "CPF", c.funcao AS "Função",
+             COALESCE(c.ativo, c.active) AS "Status"
+      FROM public.colaboradores c
+      ORDER BY COALESCE(c.nome_completo, c.complete_nome) ASC
+    `;
     const result = await pool.query(query);
     const worksheet = xlsx.utils.json_to_sheet(result.rows);
     const workbook = xlsx.utils.book_new();
@@ -247,13 +234,12 @@ app.get('/api/colaboradores/exportar', async (req, res) => {
   } catch (err) { res.status(500).json({ erro: err.message }); }
 });
 
+// --- POST COLABORADOR ---
 app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
   const c = req.body;
   let nome_foto = null;
   try {
-    if (req.file) {
-      nome_foto = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'colaboradores');
-    }
+    if (req.file) nome_foto = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'colaboradores');
     const query = `INSERT INTO public.colaboradores (matricula, nome_completo, cpf, funcao, data_nascimento, naturalidade, estado_civil, escolaridade, endereco, telefone, rg, pis, cnh, titulo_eleitor, ctps, nr10, nr11, nr12, nr18, nr35, sep, url_foto, ativo, nome_pai, nome_mae, cor, cabelo, olhos, altura, peso, sinais, ctps_serie, ctps_uf, ctps_rural_numero, ctps_rural_serie, rg_data_expedicao, rg_uf, titulo_secao, titulo_zona, banco_depositario, agencia_banco, endereco_agencia, nome_conjuge, filhos_brasileiros, quantidade_filhos, cert_militar_serie, cert_militar_categoria, cert_militar_decreto, naturalizado, data_chegada_brasil, beneficiarios, observacoes_gerais) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52) RETURNING *`;
     const values = [c.matricula, c.nome_completo, c.cpf, c.funcao, c.data_nascimento || null, c.naturalidade, c.estado_civil, c.escolaridade, c.endereco, c.telefone, c.rg, c.pis, c.cnh, c.titulo_eleitor, c.ctps, c.nr10 === 'true', c.nr11 === 'true', c.nr12 === 'true', c.nr18 === 'true', c.nr35 === 'true', c.sep === 'true', nome_foto, c.ativo !== 'false', c.nome_pai, c.nome_mae, c.cor, c.cabelo, c.olhos, c.altura, c.peso, c.sinais, c.ctps_serie, c.ctps_uf, c.ctps_rural_numero, c.ctps_rural_serie, c.rg_data_expedicao || null, c.rg_uf, c.titulo_secao, c.titulo_zona, c.banco_depositario, c.agencia_banco, c.endereco_agencia, c.nome_conjuge, c.filhos_brasileiros, c.quantidade_filhos || null, c.cert_militar_serie, c.cert_militar_categoria, c.cert_militar_decreto, c.naturalizado, c.data_chegada_brasil || null, c.beneficiarios, c.observacoes_gerais];
     const result = await pool.query(query, values);
@@ -266,6 +252,8 @@ app.post('/api/colaboradores', upload.single('foto'), async (req, res) => {
     res.status(201).json(result.rows[0]);
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
+
+// --- TRANSFERIR (importante vir antes de /:id) ---
 app.put('/api/colaboradores/transferir', async (req, res) => {
   const { colaboradores_ids, nova_obra_id } = req.body;
   if (!colaboradores_ids || colaboradores_ids.length === 0) return res.status(400).json({ erro: 'Nenhum colaborador selecionado.' });
@@ -279,14 +267,12 @@ app.put('/api/colaboradores/transferir', async (req, res) => {
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-app.put('/api/colaboradores/:id', upload.single('foto'), async (req, res) => {
-  const { id } = req.params;
-  const c = req.body;
+// --- PUT COLABORADOR (agora com regex numérica para não capturar "transferir") ---
+app.put('/api/colaboradores/:id(\\d+)', upload.single('foto'), async (req, res) => {
+  const { id } = req.params; const c = req.body;
   try {
     let nome_foto = c.url_foto;
-    if (req.file) {
-      nome_foto = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'colaboradores');
-    }
+    if (req.file) nome_foto = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'colaboradores');
     const query = `UPDATE public.colaboradores SET matricula=$1, nome_completo=$2, cpf=$3, funcao=$4, data_nascimento=$5, naturalidade=$6, estado_civil=$7, escolaridade=$8, endereco=$9, telefone=$10, rg=$11, pis=$12, cnh=$13, titulo_eleitor=$14, ctps=$15, nr10=$16, nr11=$17, nr12=$18, nr18=$19, nr35=$20, sep=$21, url_foto=$22, ativo=$23, nome_pai=$24, nome_mae=$25, cor=$26, cabelo=$27, olhos=$28, altura=$29, peso=$30, sinais=$31, ctps_serie=$32, ctps_uf=$33, ctps_rural_numero=$34, ctps_rural_serie=$35, rg_data_expedicao=$36, rg_uf=$37, titulo_secao=$38, titulo_zona=$39, banco_depositario=$40, agencia_banco=$41, endereco_agencia=$42, nome_conjuge=$43, filhos_brasileiros=$44, quantidade_filhos=$45, cert_militar_serie=$46, cert_militar_categoria=$47, cert_militar_decreto=$48, naturalizado=$49, data_chegada_brasil=$50, beneficiarios=$51, observacoes_gerais=$52 WHERE id=$53 RETURNING *`;
     const ativoBooleano = (String(c.ativo) === 'true' || c.ativo === true);
     const values = [c.matricula, c.nome_completo, c.cpf, c.funcao, c.data_nascimento || null, c.naturalidade, c.estado_civil, c.escolaridade, c.endereco, c.telefone, c.rg, c.pis, c.cnh, c.titulo_eleitor, c.ctps, c.nr10 === 'true' || c.nr10 === true, c.nr11 === 'true' || c.nr11 === true, c.nr12 === 'true' || c.nr12 === true, c.nr18 === 'true' || c.nr18 === true, c.nr35 === 'true' || c.nr35 === true, c.sep === 'true' || c.sep === true, nome_foto, ativoBooleano, c.nome_pai, c.nome_mae, c.cor, c.cabelo, c.olhos, c.altura, c.peso, c.sinais, c.ctps_serie, c.ctps_uf, c.ctps_rural_numero, c.ctps_rural_serie, c.rg_data_expedicao || null, c.rg_uf, c.titulo_secao, c.titulo_zona, c.banco_depositario, c.agencia_banco, c.endereco_agencia, c.nome_conjuge, c.filhos_brasileiros, c.quantidade_filhos || null, c.cert_militar_serie, c.cert_militar_categoria, c.cert_militar_decreto, c.naturalizado, c.data_chegada_brasil || null, c.beneficiarios, c.observacoes_gerais, id];
@@ -302,17 +288,12 @@ app.put('/api/colaboradores/:id', upload.single('foto'), async (req, res) => {
   } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
-
-
 app.put('/api/colaboradores/:id/status', async (req, res) => {
-  const { id } = req.params;
-  const { ativo } = req.body;
-  try {
-    const result = await pool.query(`UPDATE public.colaboradores SET ativo = $1 WHERE id = $2 RETURNING *`, [ativo, id]);
-    res.json(result.rows[0]);
-  } catch (err) { res.status(400).json({ erro: err.message }); }
+  const { id } = req.params; const { ativo } = req.body;
+  try { const result = await pool.query(`UPDATE public.colaboradores SET ativo = $1 WHERE id = $2 RETURNING *`, [ativo, id]); res.json(result.rows[0]); } catch (err) { res.status(400).json({ erro: err.message }); }
 });
 
+// --- IMPORTAR ---
 app.post('/api/colaboradores/importar', upload.single('planilha'), async (req, res) => {
   if (!req.file) return res.status(400).json({ erro: 'Nenhum arquivo enviado.' });
   try {
@@ -328,22 +309,13 @@ app.post('/api/colaboradores/importar', upload.single('planilha'), async (req, r
         if (!funcao || String(funcao).trim() === '') funcao = 'Não Informado';
         let matricula = linha['Matrícula'] || linha['MATRÍCULA'] || null;
         const obra_nome = linha['Obra'] || linha['OBRA'] || null;
-        const rg = linha['RG'] || null;
-        const pis = linha['PIS (000.00000.00-0)'] || linha['PIS'] || null;
-        const cnh = linha['CNH'] || null;
-        const ctps = linha['CTPS'] || null;
-        const dataNascRaw = linha['Data de Nascimento'] || null;
-        const dataExpedicaoRaw = linha['Data da Expedição'] || null;
+        const rg = linha['RG'] || null; const pis = linha['PIS (000.00000.00-0)'] || linha['PIS'] || null;
+        const cnh = linha['CNH'] || null; const ctps = linha['CTPS'] || null;
+        const dataNascRaw = linha['Data de Nascimento'] || null; const dataExpedicaoRaw = linha['Data da Expedição'] || null;
         const formatarDataExcel = (val) => {
           if (!val || val === '-' || String(val).trim() === '') return null;
-          if (typeof val === 'number') {
-            const date = new Date(Math.round((val - 25569) * 86400 * 1000));
-            return date.toISOString().split('T')[0];
-          }
-          if (typeof val === 'string' && val.includes('/')) {
-            const parts = val.split('/');
-            if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`;
-          }
+          if (typeof val === 'number') { const date = new Date(Math.round((val - 25569) * 86400 * 1000)); return date.toISOString().split('T')[0]; }
+          if (typeof val === 'string' && val.includes('/')) { const parts = val.split('/'); if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`; }
           return null;
         };
         if (!nome || !cpf) continue;
@@ -376,9 +348,7 @@ app.post('/api/documentos', upload.single('arquivo_pdf'), async (req, res) => {
   const { tipo_documento, numero_registro, elaborado_por, data_elaboracao, data_validade, observacoes, revisao, contrato_id } = req.body;
   let nome_arquivo = null;
   try {
-    if (req.file) {
-      nome_arquivo = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'documentos');
-    }
+    if (req.file) nome_arquivo = await uploadArquivoSupabase(req.file.buffer, req.file.originalname, 'documentos');
     const result = await pool.query(`INSERT INTO public.documentos_legais (tipo_documento, numero_registro, elaborado_por, data_elaboracao, data_validade, observacoes, arquivo_pdf, revisao, contrato_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`, [tipo_documento, numero_registro, elaborado_por, data_elaboracao, data_validade || null, observacoes, nome_arquivo, revisao || 'Rev. 00', contrato_id || null]);
     res.status(201).json(result.rows[0]);
   } catch (err) { res.status(400).json({ erro: err.message }); }
